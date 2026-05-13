@@ -143,6 +143,8 @@ export const Profile = z.object({
   employmentType: EmploymentType,
   ageRange: AgeRange,
   goals: z.array(z.string()),
+  roundUpEnabled: z.boolean(),
+  defaultRoundUpGoalId: Uuid.nullable(),
   onboardingComplete: z.boolean(),
   updatedAt: Iso,
 });
@@ -353,6 +355,7 @@ export const GoalContribution = z.object({
   transactionId: Uuid.nullable(),
   date: Iso,
 });
+export type GoalContribution = z.infer<typeof GoalContribution>;
 
 export const AddContributionRequest = z.object({
   amountMillimes: PositiveMillimes,
@@ -386,15 +389,21 @@ export const ZakatState = z.object({
   userId: Uuid,
   nisabReachedAt: Iso.nullable(),
   goldPriceMillimesPerGram: PositiveMillimes,
+  silverPriceMillimesPerGram: PositiveMillimes,
   nisabMillimes: PositiveMillimes,
   haulDays: z.number().int().positive(),
   haulDaysElapsed: z.number().int().nonnegative(),
   haulComplete: z.boolean(),
   nextDueAt: Iso.nullable(),
-  netZakatableMillimes: Millimes,
+  netZakatableMillimes: PositiveMillimes,
   zakatDueMillimes: PositiveMillimes,
   breakdown: z.array(
-    z.object({ type: ZakatAssetType, valueMillimes: Millimes, share: z.number() }),
+    z.object({
+      type: ZakatAssetType,
+      valueMillimes: Millimes,
+      // Integer percent (0..100); rows sum to exactly 100.
+      sharePct: z.number().int().min(0).max(100),
+    }),
   ),
 });
 export type ZakatState = z.infer<typeof ZakatState>;

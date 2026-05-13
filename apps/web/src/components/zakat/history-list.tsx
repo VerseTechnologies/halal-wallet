@@ -17,7 +17,7 @@ export function HistoryList({
     return (
       <Card>
         <CardContent className="px-6 py-10 text-center text-sm text-slate-500">
-          No Zakat payments recorded yet.
+          {t('zakat.historyEmpty')}
         </CardContent>
       </Card>
     );

@@ -1,5 +1,13 @@
 import type { Strings } from './en';
 
+/**
+ * Arabic strings.
+ *
+ * Note on plurals: Arabic has six CLDR plural categories — `zero`, `one`,
+ * `two`, `few`, `many`, `other`. i18next picks one of them based on the
+ * `count` value. We supply grammatically correct forms for the keys that
+ * carry a count (`entriesCount`, `daysLeft`, `daysToHaul`).
+ */
 const ar: Strings = {
   common: {
     appName: 'محفظة حلال',
@@ -14,10 +22,12 @@ const ar: Strings = {
     retry: 'إعادة المحاولة',
     loading: 'جارٍ التحميل…',
     error: 'حدث خطأ ما',
-    errorTitle: 'فشل',
-    loginFailed: 'فشل تسجيل الدخول',
-    signupFailed: 'فشل إنشاء الحساب',
-    captureFailed: 'فشل الالتقاط',
+    errorTitle: 'حدث خطأ ما',
+    loginFailed: 'تعذّر تسجيل الدخول',
+    signupFailed: 'تعذّر إنشاء الحساب',
+    captureFailed: 'تعذّر الالتقاط',
+    cameraPermission: 'يحتاج التطبيق إلى الوصول إلى الكاميرا لمسح الإيصالات.',
+    openSettings: 'فتح الإعدادات',
     success: 'تم بنجاح',
     dt: 'د.ت',
     today: 'اليوم',
@@ -117,6 +127,7 @@ const ar: Strings = {
     merchant: 'التاجر',
     amount: 'المبلغ (د.ت)',
     category: 'الفئة',
+    account: 'الحساب',
     date: 'التاريخ',
     description: 'الوصف',
     type: 'النوع',
@@ -125,6 +136,8 @@ const ar: Strings = {
     captureReceipt: 'التقاط الإيصال',
     pickReceipt: 'اختيار من المعرض',
     readingReceipt: 'قراءة الإيصال…',
+    useThis: 'استخدام هذه الصورة',
+    retake: 'إعادة الالتقاط',
     halal: 'حلال',
     haram: 'حرام',
     doubtful: 'مشكوك',
@@ -132,12 +145,24 @@ const ar: Strings = {
     overrideReason: 'السبب (اختياري)',
     ocrFailed: 'تعذّرت قراءة الإيصال',
     ocrTimeout: 'انتهت مهلة فحص الإيصال',
+    entriesCount_zero: 'لا توجد معاملات',
+    entriesCount_one: 'معاملة واحدة',
+    entriesCount_two: 'معاملتان',
+    entriesCount_few: '{{count}} معاملات',
+    entriesCount_many: '{{count}} معاملة',
+    entriesCount_other: '{{count}} معاملة',
   },
   budgets: {
     title: 'الميزانيات',
     addCategory: 'إضافة فئة',
     limit: 'الحد (د.ت)',
     rollover: 'ترحيل المتبقي إلى الادخار',
+    daysLeft_zero: 'انتهى الشهر',
+    daysLeft_one: 'يتبقى يوم واحد في الشهر',
+    daysLeft_two: 'يتبقى يومان في الشهر',
+    daysLeft_few: 'يتبقى {{count}} أيام في الشهر',
+    daysLeft_many: 'يتبقى {{count}} يومًا في الشهر',
+    daysLeft_other: 'يتبقى {{count}} يومًا في الشهر',
     daysLeft: 'يتبقى {{n}} يومًا في الشهر',
   },
   zakat: {
@@ -147,6 +172,12 @@ const ar: Strings = {
     aboveNisab: 'أنت فوق النصاب.',
     belowNisab: 'أنت دون النصاب — لا زكاة عليك.',
     haulCountdown: 'العد التنازلي للحول',
+    daysToHaul_zero: 'حلّ الحول',
+    daysToHaul_one: 'يتبقى يوم واحد حتى الحول',
+    daysToHaul_two: 'يتبقى يومان حتى الحول',
+    daysToHaul_few: 'تبقى {{count}} أيام حتى الحول',
+    daysToHaul_many: 'تبقى {{count}} يومًا حتى الحول',
+    daysToHaul_other: 'تبقى {{count}} يومًا حتى الحول',
     daysToHaul: 'تبقى {{n}} يومًا حتى الحول',
     zakatDue: 'الزكاة المستحقة',
     markPaid: 'تسجيل الزكاة كمدفوعة',
@@ -165,6 +196,11 @@ const ar: Strings = {
   goals: {
     title: 'أهداف الادخار',
     new: 'هدف جديد',
+    nameLabel: 'الاسم',
+    namePlaceholder: 'هدفي الجديد',
+    template: 'القالب',
+    addFirst: 'أضف هدفك الأول',
+    totalSaved: 'مجموع الادخار',
     targetAmount: 'الهدف (د.ت)',
     targetDate: 'التاريخ المستهدف',
     monthlyContribution: 'الاشتراك الشهري (د.ت)',
@@ -179,6 +215,10 @@ const ar: Strings = {
       custom: 'مخصص',
     },
   },
+  receipts: {
+    title: 'الإيصال',
+    items: 'العناصر',
+  },
   settings: {
     title: 'الإعدادات',
     language: 'اللغة',
@@ -187,6 +227,9 @@ const ar: Strings = {
     classificationStrictness: 'صرامة التصنيف',
     logout: 'تسجيل الخروج',
     restartingArabic: 'إعادة التشغيل لتطبيق العربية…',
+    manualRestartTitle: 'يرجى إعادة تشغيل التطبيق',
+    manualRestartBody: 'أغلق محفظة حلال ثم افتحها من جديد لتفعيل اتجاه التخطيط الجديد.',
+    continueWithoutRestart: 'المتابعة دون إعادة التشغيل',
   },
   categories: {
     groceries: 'بقالة',

@@ -20,6 +20,21 @@ interface ApiErrorBody {
   details?: unknown;
 }
 
+/**
+ * Strip bearer tokens / API-key env-var pairs from a string before it is
+ * logged or persisted. Defensive: OvhAiError already sanitises its own
+ * `message`, but stack traces, third-party libraries, and raw error strings
+ * may still embed `Bearer ey...` from headers we don't control.
+ */
+const BEARER_RE = /Bearer\s+[A-Za-z0-9._-]+/g;
+const ENV_KEY_RE = /OVH_AI_API_KEY\s*=\s*\S+/g;
+function sanitizeErrorString(s: string | undefined | null): string | undefined {
+  if (!s) return s ?? undefined;
+  return s
+    .replace(BEARER_RE, 'Bearer [REDACTED]')
+    .replace(ENV_KEY_RE, 'OVH_AI_API_KEY=[REDACTED]');
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -30,9 +45,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const body = toApiError(exception);
     if (body.statusCode >= 500) {
+      const stack = sanitizeErrorString((exception as Error).stack);
       this.logger.error(
-        `${body.code} ${body.message}`,
-        (exception as Error).stack,
+        `${body.code} ${sanitizeErrorString(body.message) ?? body.message}`,
+        stack,
       );
     }
     res.status(body.statusCode).json(body);

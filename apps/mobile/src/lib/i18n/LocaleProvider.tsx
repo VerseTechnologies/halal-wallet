@@ -8,7 +8,7 @@ interface LocaleState {
   ready: boolean;
   isRTL: boolean;
   arabicNumerals: boolean;
-  setLocale: (next: AppLocale) => Promise<{ needsReload: boolean }>;
+  setLocale: (next: AppLocale) => Promise<{ needsReload: boolean; canAutoReload: boolean }>;
   setArabicNumerals: (enabled: boolean) => Promise<void>;
 }
 

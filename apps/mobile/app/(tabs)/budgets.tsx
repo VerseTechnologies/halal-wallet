@@ -9,7 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { listBudgets, upsertBudget } from '@/lib/api/budgets';
-import { formatDT, parseDtToMillimes } from '@/lib/money';
+import { asMillimesNumber, formatDT, parseDtToMillimes } from '@/lib/money';
 import type { Budget, Category } from '@zubbi/types';
 import { Plus, X } from 'lucide-react-native';
 import { cn } from '@/lib/utils';
@@ -98,8 +98,8 @@ export default function BudgetsScreen() {
   }
 
   const days = daysRemaining();
-  const totalLimit = budgets.reduce((a, b) => a + b.limitMillimes, 0);
-  const totalSpent = budgets.reduce((a, b) => a + b.spentMillimes, 0);
+  const totalLimit = budgets.reduce((a, b) => a + asMillimesNumber(b.limitMillimes), 0);
+  const totalSpent = budgets.reduce((a, b) => a + asMillimesNumber(b.spentMillimes), 0);
 
   return (
     <Screen padded={false}>
@@ -131,7 +131,9 @@ export default function BudgetsScreen() {
         </Card>
 
         {budgets.map((b) => {
-          const pct = b.limitMillimes > 0 ? (b.spentMillimes / b.limitMillimes) * 100 : 0;
+          const lim = asMillimesNumber(b.limitMillimes);
+          const sp = asMillimesNumber(b.spentMillimes);
+          const pct = lim > 0 ? (sp / lim) * 100 : 0;
           const color =
             pct >= 100 ? 'bg-haram' : pct >= 80 ? 'bg-amber-500' : pct >= 50 ? 'bg-amber-400' : 'bg-emerald-500';
           return (
@@ -185,7 +187,7 @@ export default function BudgetsScreen() {
           <Pressable onPress={() => setAdding(true)} className="mt-2">
             <Card className="border border-dashed border-slate-300 flex-row items-center justify-center">
               <Plus size={18} color="#0F766E" />
-              <Text className="text-primary-700 font-semibold ml-2">
+              <Text className="text-primary-700 font-semibold ms-2">
                 {t('budgets.addCategory')}
               </Text>
             </Card>

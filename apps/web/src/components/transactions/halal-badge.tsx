@@ -37,7 +37,7 @@ export function HalalBadge({ transaction, hidden, onUpdated }: Props) {
     try {
       const updated = await overrideClassification(transaction.id, s);
       onUpdated?.(updated);
-      toast.add({ title: 'Updated', intent: 'success' });
+      toast.add({ title: t('common.updated'), intent: 'success' });
       setOpen(false);
     } catch (err) {
       toast.add({
@@ -60,14 +60,20 @@ export function HalalBadge({ transaction, hidden, onUpdated }: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className="focus:outline-none">
+        <button
+          type="button"
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"
+        >
           <Badge variant={variant} className="cursor-pointer">
             {ICONS[transaction.halalStatus]}
             <span>{t(`transactions.${transaction.halalStatus}`)}</span>
           </Badge>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent
+        align="end"
+        className="w-[min(18rem,calc(100vw-2rem))]"
+      >
         <div className="space-y-3">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">

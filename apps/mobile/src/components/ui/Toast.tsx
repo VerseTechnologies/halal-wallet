@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { cn } from '@/lib/utils';
 
 export type ToastKind = 'info' | 'success' | 'error' | 'warning';
@@ -19,6 +20,7 @@ const Ctx = createContext<ToastContextValue | null>(null);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const counter = useRef(0);
+  const insets = useSafeAreaInsets();
 
   const show = useCallback((kind: ToastKind, message: string) => {
     const id = ++counter.current;
@@ -31,7 +33,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ show }}>
       {children}
-      <View pointerEvents="box-none" className="absolute top-12 left-0 right-0 items-center px-4">
+      <View
+        pointerEvents="box-none"
+        style={{ paddingTop: insets.top + 8 }}
+        className="absolute top-0 left-0 right-0 items-center px-4"
+      >
         {toasts.map((t) => (
           <ToastView key={t.id} toast={t} />
         ))}
@@ -44,6 +50,10 @@ function ToastView({ toast }: { toast: Toast }) {
   const opacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    const timer = setTimeout(() => {
+      Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+    }, 3000);
+    return () => clearTimeout(timer);
   }, [opacity]);
   const colors: Record<ToastKind, string> = {
     info: 'bg-slate-800',

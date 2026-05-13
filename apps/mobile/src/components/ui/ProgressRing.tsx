@@ -17,7 +17,7 @@ interface Props {
  * A circular progress ring backed by react-native-svg.
  * Used for the financial health score and the Zakat haul countdown.
  */
-export function ProgressRing({
+function ProgressRingImpl({
   value,
   size = 200,
   strokeWidth = 16,
@@ -70,3 +70,5 @@ export function ProgressRing({
     </View>
   );
 }
+
+export const ProgressRing = React.memo(ProgressRingImpl);

@@ -231,6 +231,7 @@ model ZakatState {
   userId                       String    @id @db.Uuid
   nisabReachedAt               DateTime? @db.Timestamptz(6)
   goldPriceMillimesPerGram     BigInt    @default(240000) // 240 DT/gram fallback
+  silverPriceMillimesPerGram   BigInt    @default(3500)   // ~3.5 DT/gram fallback
   haulDays                     Int       @default(354)
   updatedAt                    DateTime  @updatedAt @db.Timestamptz(6)
   user                         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -254,6 +255,7 @@ model HealthScoreSnapshot {
   id                   String   @id @default(uuid()) @db.Uuid
   userId               String   @db.Uuid
   asOf                 DateTime @db.Timestamptz(6)
+  monthKey             String   // YYYY-MM (UTC) — one snapshot per (user, month)
   total                Int
   budgetDiscipline     Int
   halalCompliance      Int
@@ -263,5 +265,6 @@ model HealthScoreSnapshot {
   components           Json
   createdAt            DateTime @default(now()) @db.Timestamptz(6)
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, monthKey])
   @@index([userId, asOf(sort: Desc)])
 }

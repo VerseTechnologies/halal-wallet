@@ -29,7 +29,7 @@ export function ContributionSheet({
     setSaving(true);
     try {
       await addContribution(goalId, dtToMillimes(amount));
-      toast.add({ title: 'Saved', intent: 'success' });
+      toast.add({ title: t('common.saved'), intent: 'success' });
       setAmount('');
       setOpen(false);
       onAdded?.();
@@ -52,7 +52,7 @@ export function ContributionSheet({
           {t('goals.contribute')}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right">
+      <SheetContent side="end">
         <SheetHeader>
           <SheetTitle>{t('goals.contribute')}</SheetTitle>
         </SheetHeader>
@@ -60,8 +60,8 @@ export function ContributionSheet({
           <div className="space-y-1.5">
             <Label>{t('transactions.amount')}</Label>
             <Input
-              type="number"
-              step="0.001"
+              type="text"
+              inputMode="decimal"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               dir="ltr"

@@ -74,7 +74,10 @@ export class ReceiptsService {
       },
     });
 
-    // Run OCR sync. Outcome is persisted regardless of success.
+    // Run OCR sync. Outcome is persisted regardless of success. After the
+    // update we re-fetch the fresh row so the response reflects the actual
+    // persisted state (the previous `{ ...receipt, ocrStatus: 'done' }`
+    // pattern leaked stale `ocrStatus: 'processing'` fields on race-y reads).
     try {
       const profile = await this.prisma.profile.findUnique({
         where: { userId },
@@ -94,19 +97,16 @@ export class ReceiptsService {
           ocrJson: ocrResult as unknown as Prisma.InputJsonValue,
         },
       });
-      return { ...receipt, ocrStatus: 'done', ocr: ocrResult, ocrError: null };
+      const fresh = await this.prisma.receipt.findUnique({ where: { id: receipt.id } });
+      return { ...(fresh ?? receipt), ocr: ocrResult, ocrError: fresh?.ocrError ?? null };
     } catch (err) {
       this.logger.warn(`OCR failed for receipt ${receipt.id}: ${(err as Error).message}`);
       await this.prisma.receipt.update({
         where: { id: receipt.id },
         data: { ocrStatus: 'failed', ocrError: (err as Error).message },
       });
-      return {
-        ...receipt,
-        ocrStatus: 'failed',
-        ocr: null,
-        ocrError: (err as Error).message,
-      };
+      const fresh = await this.prisma.receipt.findUnique({ where: { id: receipt.id } });
+      return { ...(fresh ?? receipt), ocr: null };
     }
   }
 

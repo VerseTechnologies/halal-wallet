@@ -15,7 +15,7 @@ export function listAssets(): Promise<ZakatAsset[]> {
 }
 
 export function upsertAsset(req: UpsertZakatAssetInput): Promise<ZakatAsset> {
-  return api('/zakat/assets', { method: 'PATCH', body: req });
+  return api('/zakat/assets', { method: 'PUT', body: req });
 }
 
 export function payZakat(req: MarkZakatPaidInput): Promise<{ ok: true }> {

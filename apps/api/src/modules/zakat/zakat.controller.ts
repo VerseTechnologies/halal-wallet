@@ -14,6 +14,12 @@ export class ZakatController {
     return this.zakat.getState(userId);
   }
 
+  @Get('assets')
+  async listAssets(@CurrentUser('id') userId: string) {
+    const assets = await this.zakat.listAssets(userId);
+    return { assets };
+  }
+
   @Put('assets')
   upsertAsset(@CurrentUser('id') userId: string, @Body() dto: UpsertZakatAssetDto) {
     return this.zakat.upsertAsset(userId, dto);

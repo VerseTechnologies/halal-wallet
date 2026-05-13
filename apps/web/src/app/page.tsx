@@ -12,6 +12,12 @@ export default function LandingPage() {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-[#f8fafc] to-[#ecfdf5]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow"
+      >
+        {t('common.skipToContent')}
+      </a>
       {/* Top bar */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <BrandLogo />
@@ -29,6 +35,7 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
+      <main id="main">
       <section className="relative mx-auto max-w-6xl px-5 pb-12 pt-10 sm:pt-20">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div className="relative">
@@ -184,6 +191,7 @@ export default function LandingPage() {
         </Card>
       </section>
 
+      </main>
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white/70 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-6 text-sm text-slate-500 md:flex-row">

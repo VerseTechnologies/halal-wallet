@@ -36,13 +36,17 @@ export async function overrideClassification(
   id: string,
   body: ClassifyOverrideRequestT,
 ): Promise<Transaction> {
-  return apiFetch<Transaction>(`/transactions/${id}/classify`, { method: 'POST', body });
+  return apiFetch<Transaction>(`/transactions/${id}/classify-override`, {
+    method: 'POST',
+    body,
+  });
 }
 
 export async function uploadReceipt(args: {
   uri: string;
   mimeType?: string;
   fileName?: string;
+  signal?: AbortSignal;
 }): Promise<Receipt> {
   const form = new FormData();
   // React Native FormData accepts a `{ uri, name, type }` shape
@@ -51,9 +55,9 @@ export async function uploadReceipt(args: {
     name: args.fileName ?? 'receipt.jpg',
     type: args.mimeType ?? 'image/jpeg',
   } as unknown as Blob);
-  return apiFetch<Receipt>('/receipts', { method: 'POST', form });
+  return apiFetch<Receipt>('/receipts', { method: 'POST', form, signal: args.signal });
 }
 
-export async function getReceipt(id: string): Promise<Receipt> {
-  return apiFetch<Receipt>(`/receipts/${id}`);
+export async function getReceipt(id: string, opts: { signal?: AbortSignal } = {}): Promise<Receipt> {
+  return apiFetch<Receipt>(`/receipts/${id}`, { signal: opts.signal });
 }

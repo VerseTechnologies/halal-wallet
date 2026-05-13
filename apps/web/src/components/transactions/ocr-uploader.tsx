@@ -31,10 +31,22 @@ export function OcrUploader({ onResult }: Props) {
         toast.add({ title: t('transactions.ocrFailed'), intent: 'error' });
         return;
       }
+      const MAX_BYTES = 10 * 1024 * 1024;
+      if (file.size > MAX_BYTES) {
+        toast.add({
+          title: t('transactions.fileTooLarge'),
+          description: t('transactions.fileTooLargeDesc'),
+          intent: 'error',
+        });
+        return;
+      }
       setPreview(URL.createObjectURL(file));
       setBusy(true);
       try {
-        const uploaded = await uploadReceipt(file);
+        // Resize: cap longest edge to 2048px, encode to JPEG 0.85 to keep
+        // upload light from mobile camera shots (~3MB+).
+        const resized = await resizeImage(file, 2048, 0.85).catch(() => file);
+        const uploaded = await uploadReceipt(resized);
         // poll until processed (max ~30s)
         let attempts = 0;
         let current = uploaded;
@@ -119,7 +131,7 @@ export function OcrUploader({ onResult }: Props) {
         </div>
       )}
       <div className="text-sm font-medium text-slate-700">{t('transactions.dropOrPick')}</div>
-      <div className="mt-1 text-xs text-slate-500">PNG · JPG · HEIC up to 10 MB</div>
+      <div className="mt-1 text-xs text-slate-500">{t('transactions.fileTypesHint')}</div>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button type="button" onClick={() => fileRef.current?.click()} disabled={busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
@@ -155,4 +167,44 @@ export function OcrUploader({ onResult }: Props) {
       />
     </Card>
   );
+}
+
+/**
+ * Resize an image File to ensure the longest edge does not exceed `maxEdge`
+ * pixels. Returns the original file unchanged if it's already small enough or
+ * if the browser cannot decode it.
+ */
+async function resizeImage(file: File, maxEdge: number, quality: number): Promise<File> {
+  if (typeof document === 'undefined') return file;
+  if (file.type === 'image/heic' || file.type === 'image/heif') return file;
+
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const longest = Math.max(img.width, img.height);
+    if (longest <= maxEdge) return file;
+    const scale = maxEdge / longest;
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', quality),
+    );
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' });
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

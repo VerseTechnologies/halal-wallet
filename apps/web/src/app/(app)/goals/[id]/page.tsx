@@ -45,12 +45,18 @@ export default function GoalDetailPage() {
     return (
       <Card>
         <CardContent className="grid place-items-center px-6 py-16 text-center text-slate-500">
-          Goal not found.
+          {t('goals.notFound')}
         </CardContent>
       </Card>
     );
   }
-  const pct = goal.targetMillimes > 0 ? Math.min(100, (goal.currentMillimes / goal.targetMillimes) * 100) : 0;
+  const currentMs = Number(
+    BigInt(goal.currentMillimes as unknown as bigint | number | string),
+  );
+  const targetMs = Number(
+    BigInt(goal.targetMillimes as unknown as bigint | number | string),
+  );
+  const pct = targetMs > 0 ? Math.min(100, (currentMs / targetMs) * 100) : 0;
 
   return (
     <div className="space-y-6">
@@ -82,7 +88,7 @@ export default function GoalDetailPage() {
             <div className="h-full bg-[var(--color-primary)]" style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-            <span>{Math.round(pct)}% complete</span>
+            <span>{t('goals.percentComplete', { pct: Math.round(pct) })}</span>
             {goal.targetDate ? <span>{t('goals.eta')}: {formatDate(goal.targetDate, locale)}</span> : null}
           </div>
           <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">

@@ -57,7 +57,7 @@ export function overrideClassification(
   status: HalalStatus,
   reason?: string,
 ): Promise<Transaction> {
-  return api(`/transactions/${id}/override`, {
+  return api(`/transactions/${id}/classify-override`, {
     method: 'POST',
     body: { status, reason },
   });

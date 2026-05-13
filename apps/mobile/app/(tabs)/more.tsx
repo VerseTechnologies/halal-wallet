@@ -6,12 +6,12 @@ import {
   Target,
   Settings,
   LogOut,
-  ChevronRight,
   Languages,
   HelpCircle,
 } from 'lucide-react-native';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
+import { ForwardChevron } from '@/components/ui/BackChevron';
 import { useAuth } from '@/lib/auth/context';
 
 export default function MoreScreen() {
@@ -36,26 +36,26 @@ export default function MoreScreen() {
           <Link href="/goals" asChild>
             <Pressable className="px-4 py-4 flex-row items-center">
               <Target size={20} color="#0F766E" />
-              <Text className="flex-1 ml-3 text-slate-800 font-medium">{t('goals.title')}</Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <Text className="flex-1 ms-3 text-slate-800 font-medium">{t('goals.title')}</Text>
+              <ForwardChevron size={18} color="#94A3B8" />
             </Pressable>
           </Link>
           <View className="h-px bg-slate-100 mx-4" />
           <Link href="/settings" asChild>
             <Pressable className="px-4 py-4 flex-row items-center">
               <Settings size={20} color="#0F766E" />
-              <Text className="flex-1 ml-3 text-slate-800 font-medium">{t('settings.title')}</Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <Text className="flex-1 ms-3 text-slate-800 font-medium">{t('settings.title')}</Text>
+              <ForwardChevron size={18} color="#94A3B8" />
             </Pressable>
           </Link>
           <View className="h-px bg-slate-100 mx-4" />
           <Link href="/settings" asChild>
             <Pressable className="px-4 py-4 flex-row items-center">
               <Languages size={20} color="#0F766E" />
-              <Text className="flex-1 ml-3 text-slate-800 font-medium">
+              <Text className="flex-1 ms-3 text-slate-800 font-medium">
                 {t('settings.language')}
               </Text>
-              <ChevronRight size={18} color="#94A3B8" />
+              <ForwardChevron size={18} color="#94A3B8" />
             </Pressable>
           </Link>
         </Card>
@@ -63,7 +63,7 @@ export default function MoreScreen() {
         <Card padded={false} className="mb-3">
           <Pressable className="px-4 py-4 flex-row items-center">
             <HelpCircle size={20} color="#64748B" />
-            <Text className="flex-1 ml-3 text-slate-800 font-medium">
+            <Text className="flex-1 ms-3 text-slate-800 font-medium">
               {t('common.appName')}
             </Text>
           </Pressable>
@@ -73,7 +73,7 @@ export default function MoreScreen() {
           <Card padded={false}>
             <View className="px-4 py-4 flex-row items-center">
               <LogOut size={20} color="#DC2626" />
-              <Text className="flex-1 ml-3 text-haram font-semibold">{t('settings.logout')}</Text>
+              <Text className="flex-1 ms-3 text-haram font-semibold">{t('settings.logout')}</Text>
             </View>
           </Card>
         </Pressable>

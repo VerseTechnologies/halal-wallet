@@ -43,6 +43,7 @@ export type {
 // Halal classifier
 export {
   HalalClassifier,
+  stripUntrusted,
   type HalalClassifierOptions,
 } from './classify/classifier.js';
 export {

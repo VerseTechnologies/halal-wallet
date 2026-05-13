@@ -59,6 +59,8 @@ function Bootstrapped({ fontsLoaded }: { fontsLoaded: boolean }) {
   if (!allReady) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0F766E' }}>
+        {/* Splash background is dark teal — use light status bar icons here. */}
+        <StatusBar style="light" backgroundColor="#0F766E" />
         <ActivityIndicator color="#FFFFFF" size="large" />
       </View>
     );

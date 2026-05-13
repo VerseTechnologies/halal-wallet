@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Home, Receipt, Wallet, Target, Sparkles } from 'lucide-react';
+import { Home, Receipt, Wallet, Target, Sparkles, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
@@ -12,14 +12,18 @@ const ITEMS = [
   { href: '/budgets', label: 'nav.budgets', icon: Wallet },
   { href: '/zakat', label: 'nav.zakat', icon: Sparkles },
   { href: '/goals', label: 'nav.goals', icon: Target },
+  { href: '/settings', label: 'nav.settings', icon: Settings },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   const { t } = useTranslation();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-md md:hidden">
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+    <nav
+      aria-label={t('nav.bottomNavLabel')}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/90 backdrop-blur-md md:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-6">
         {ITEMS.map((it) => {
           const Icon = it.icon;
           const active = pathname === it.href || pathname.startsWith(`${it.href}/`);

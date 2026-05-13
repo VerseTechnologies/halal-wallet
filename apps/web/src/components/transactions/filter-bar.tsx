@@ -81,10 +81,10 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (v: F
                 'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                 active
                   ? s === 'halal'
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    ? 'border-[var(--color-halal-soft)] bg-[var(--color-halal-soft)] text-[var(--color-halal-deep)]'
                     : s === 'haram'
-                      ? 'border-red-300 bg-red-50 text-red-800'
-                      : 'border-amber-300 bg-amber-50 text-amber-800'
+                      ? 'border-[var(--color-haram-soft)] bg-[var(--color-haram-soft)] text-[var(--color-haram-deep)]'
+                      : 'border-[var(--color-doubtful-soft)] bg-[var(--color-doubtful-soft)] text-[var(--color-doubtful-deep)]'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
               )}
             >

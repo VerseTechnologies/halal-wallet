@@ -16,7 +16,7 @@ const COMPONENT_KEYS = [
   'zakat_readiness',
 ] as const;
 
-export function HealthScoreCard({ score }: Props) {
+function HealthScoreCardImpl({ score }: Props) {
   const { t } = useTranslation();
   const total = score.total;
   // Color gradient bands
@@ -45,7 +45,7 @@ export function HealthScoreCard({ score }: Props) {
           return (
             <View key={key} className="w-1/2 px-1 mb-2">
               <View className="bg-slate-50 rounded-2xl px-3 py-2 flex-row justify-between">
-                <Text className="text-slate-600 text-xs flex-1 mr-2" numberOfLines={2}>
+                <Text className="text-slate-600 text-xs flex-1 me-2" numberOfLines={2}>
                   {t(`dashboard.components.${key}` as const)}
                 </Text>
                 <Text className="text-slate-800 font-bold">{Math.round(value)}</Text>
@@ -65,3 +65,5 @@ export function HealthScoreCard({ score }: Props) {
     </Card>
   );
 }
+
+export const HealthScoreCard = React.memo(HealthScoreCardImpl);

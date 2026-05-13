@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Text, TextInput, TextInputProps, View } from 'react-native';
+import { I18nManager, Text, TextInput, TextInputProps, View } from 'react-native';
 import { cn } from '@/lib/utils';
 
 interface Props extends TextInputProps {
@@ -9,9 +9,11 @@ interface Props extends TextInputProps {
 }
 
 export const Input = forwardRef<TextInput, Props>(function Input(
-  { label, error, hint, className, ...rest },
+  { label, error, hint, className, textAlign, ...rest },
   ref,
 ) {
+  const align: 'left' | 'right' | 'center' | undefined =
+    textAlign ?? (I18nManager.isRTL ? 'right' : 'left');
   return (
     <View className="w-full">
       {label ? (
@@ -20,6 +22,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
       <TextInput
         ref={ref}
         placeholderTextColor="#94A3B8"
+        textAlign={align}
         {...rest}
         className={cn(
           'bg-white border rounded-2xl px-4 py-3 text-base text-slate-800',

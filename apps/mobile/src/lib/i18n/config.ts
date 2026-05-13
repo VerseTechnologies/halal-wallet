@@ -53,25 +53,34 @@ export async function bootstrapI18n(): Promise<AppLocale> {
 
 /**
  * Change locale at runtime. If RTL needs to flip, reload the bundle.
- * Returns `true` if the app will reload, so the caller can show a "restarting"
- * splash before the reload kicks in.
+ *
+ * Returns:
+ * - `needsReload`: true when the RTL direction needs to change.
+ * - `canAutoReload`: true when the runtime supports `Updates.reloadAsync()`
+ *   (production builds and dev builds — NOT Expo Go). When false, the caller
+ *   should show a "Please force-quit and reopen" message instead of waiting
+ *   for a reload that will never happen.
  */
-export async function changeLocale(next: AppLocale): Promise<{ needsReload: boolean }> {
+export async function changeLocale(
+  next: AppLocale,
+): Promise<{ needsReload: boolean; canAutoReload: boolean }> {
   await saveLocale(next);
   await i18n.changeLanguage(next);
   const wantRtl = next === 'ar';
   if (I18nManager.isRTL !== wantRtl) {
     I18nManager.allowRTL(wantRtl);
     I18nManager.forceRTL(wantRtl);
-    // Defer the reload so the calling component can show feedback.
-    setTimeout(() => {
-      Updates.reloadAsync().catch(() => {
-        // In Expo Go reloadAsync is a no-op; nothing else we can do.
-      });
-    }, 400);
-    return { needsReload: true };
+    const canAutoReload = Updates.isEnabled === true;
+    if (canAutoReload) {
+      setTimeout(() => {
+        Updates.reloadAsync().catch(() => {
+          /* fallthrough — caller already shows a restart prompt */
+        });
+      }, 400);
+    }
+    return { needsReload: true, canAutoReload };
   }
-  return { needsReload: false };
+  return { needsReload: false, canAutoReload: true };
 }
 
 export default i18n;

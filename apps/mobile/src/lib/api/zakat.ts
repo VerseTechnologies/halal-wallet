@@ -14,17 +14,12 @@ export async function listAssets(): Promise<ZakatAsset[]> {
   return apiFetch<ZakatAsset[]>('/zakat/assets');
 }
 
+/** Upsert an asset by `type`. Uses PUT to match the API. */
 export async function upsertAsset(body: UpsertZakatAssetRequestT): Promise<ZakatAsset> {
-  return apiFetch<ZakatAsset>('/zakat/assets', { method: 'POST', body });
+  return apiFetch<ZakatAsset>('/zakat/assets', { method: 'PUT', body });
 }
 
+/** Mark Zakat paid for the current haul cycle. */
 export async function markPaid(body: MarkZakatPaidRequestT): Promise<ZakatState> {
-  return apiFetch<ZakatState>('/zakat/payments', { method: 'POST', body });
-}
-
-export async function setNisabDate(nisabReachedAt: string): Promise<ZakatState> {
-  return apiFetch<ZakatState>('/zakat/nisab-date', {
-    method: 'POST',
-    body: { nisabReachedAt },
-  });
+  return apiFetch<ZakatState>('/zakat/pay', { method: 'POST', body });
 }

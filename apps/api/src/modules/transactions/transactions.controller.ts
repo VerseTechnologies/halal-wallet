@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { TransactionsService } from './transactions.service';
@@ -72,6 +73,7 @@ export class TransactionsController {
   }
 
   @Post('reclassify-all')
+  @Throttle({ default: { limit: 1, ttl: 3_600_000 } })
   reclassifyAll(@CurrentUser('id') userId: string) {
     return this.txs.reclassifyAll(userId);
   }

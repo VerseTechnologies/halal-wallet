@@ -37,13 +37,16 @@ export function AssetEditor({
   }, [assets]);
 
   async function update(type: ZakatAssetType, raw: string, unit: 'g' | 'DT') {
-    const n = Number(raw.replace(',', '.')) || 0;
     try {
-      await upsertAsset(
-        unit === 'g'
-          ? { type, units: n }
-          : { type, valueMillimes: dtToMillimes(n) },
-      );
+      if (unit === 'g') {
+        // For grams, parse the number (with Arabic-digit + comma support) by
+        // converting to "DT" first then back. Cheap reuse of dtToMillimes.
+        const millis = dtToMillimes(raw);
+        const grams = millis / 1000;
+        await upsertAsset({ type, units: grams });
+      } else {
+        await upsertAsset({ type, valueMillimes: dtToMillimes(raw) });
+      }
       onChange();
     } catch (err) {
       toast.add({
@@ -74,8 +77,8 @@ export function AssetEditor({
                 </Label>
                 <Input
                   id={row.type}
-                  type="number"
-                  step="0.001"
+                  type="text"
+                  inputMode="decimal"
                   defaultValue={value}
                   onBlur={(e) => void update(row.type, e.target.value, row.unit ?? 'DT')}
                   dir="ltr"

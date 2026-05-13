@@ -22,7 +22,11 @@ export function HealthRing({
   const dash = (safe / 100) * c;
 
   const colour =
-    safe >= 70 ? 'var(--color-primary)' : safe >= 40 ? '#f59e0b' : 'var(--color-haram)';
+    safe >= 70
+      ? 'var(--color-primary)'
+      : safe >= 40
+        ? 'var(--color-doubtful)'
+        : 'var(--color-haram)';
 
   return (
     <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>

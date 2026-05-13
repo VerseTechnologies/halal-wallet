@@ -39,14 +39,14 @@ export function TopBar() {
         <button
           type="button"
           className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="notifications"
+          aria-label={t('common.notifications')}
         >
           <Bell className="h-4 w-4" />
         </button>
         <Link
           href="/settings"
           className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-          aria-label="settings"
+          aria-label={t('common.settings')}
         >
           <Settings className="h-4 w-4" />
         </Link>

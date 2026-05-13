@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Screen } from '@/components/ui/Screen';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -9,10 +10,13 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { OcrCaptureSheet } from '@/components/transactions/OcrCaptureSheet';
 import { createTransaction } from '@/lib/api/transactions';
+import { listAccounts } from '@/lib/api/accounts';
 import { parseDtToMillimes } from '@/lib/money';
-import { todayIso } from '@/lib/dates';
-import type { Category, Receipt, TransactionType } from '@zubbi/types';
+import { formatDate, todayIso } from '@/lib/dates';
+import { useLocale } from '@/lib/i18n/LocaleProvider';
+import type { Account, Category, Receipt, TransactionType } from '@zubbi/types';
 import { cn } from '@/lib/utils';
+import { Calendar } from 'lucide-react-native';
 
 const CATEGORIES: Category[] = [
   'groceries',
@@ -35,8 +39,15 @@ const CATEGORIES: Category[] = [
   'other',
 ];
 
+/** Build an ISO string anchored at local noon to avoid TZ off-by-one. */
+function localNoonIso(d: Date): string {
+  const noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
+  return noon.toISOString();
+}
+
 export default function NewTransactionScreen() {
   const { t } = useTranslation();
+  const { locale } = useLocale();
   const router = useRouter();
   const toast = useToast();
 
@@ -46,9 +57,28 @@ export default function NewTransactionScreen() {
   const [category, setCategory] = useState<Category>('other');
   const [type, setType] = useState<TransactionType>('spend');
   const [description, setDescription] = useState('');
-  const [date, setDate] = useState(todayIso());
+  const [date, setDate] = useState<Date>(new Date());
+  const [showPicker, setShowPicker] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountId, setAccountId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    listAccounts()
+      .then((list) => {
+        if (!mounted) return;
+        setAccounts(list);
+        if (list.length > 0 && list[0]) setAccountId(list[0].id);
+      })
+      .catch(() => {
+        /* no accounts yet — manual transactions still work with accountId=null */
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   function onReceipt(receipt: Receipt) {
     setReceiptId(receipt.id);
@@ -56,7 +86,11 @@ export default function NewTransactionScreen() {
       setMerchant(receipt.ocr.merchant);
       setAmount(String(Math.abs(receipt.ocr.totalMillimes) / 1000));
       if (receipt.ocr.category) setCategory(receipt.ocr.category);
-      if (receipt.ocr.date) setDate(receipt.ocr.date);
+      if (receipt.ocr.date) {
+        // OCR may return "2026-05-13" (no offset). Anchor at local noon.
+        const parsed = new Date(receipt.ocr.date);
+        if (!Number.isNaN(parsed.getTime())) setDate(parsed);
+      }
     }
     setMode('manual');
     toast.show('success', t('common.success'));
@@ -67,10 +101,15 @@ export default function NewTransactionScreen() {
       toast.show('warning', t('common.error'));
       return;
     }
+    const millimes = parseDtToMillimes(amount);
+    if (millimes <= 0) {
+      toast.show('warning', t('common.error'));
+      return;
+    }
     setSubmitting(true);
     try {
-      const millimes = parseDtToMillimes(amount);
       await createTransaction({
+        accountId: accountId ?? null,
         merchant,
         description,
         amountMillimes: type === 'spend' ? -Math.abs(millimes) : Math.abs(millimes),
@@ -78,7 +117,7 @@ export default function NewTransactionScreen() {
         category,
         source: receiptId ? 'ocr' : 'manual',
         receiptId: receiptId ?? undefined,
-        date,
+        date: localNoonIso(date),
       });
       router.back();
     } catch (err) {
@@ -137,10 +176,17 @@ export default function NewTransactionScreen() {
                 onPress={() => setType('spend')}
                 className={cn(
                   'flex-1 py-3 rounded-2xl items-center',
-                  type === 'spend' ? 'bg-haram/10 border border-haram' : 'bg-white border border-slate-200',
+                  type === 'spend'
+                    ? 'bg-slate-100 border border-slate-300'
+                    : 'bg-white border border-slate-200',
                 )}
               >
-                <Text className={cn('font-semibold', type === 'spend' ? 'text-haram' : 'text-slate-600')}>
+                <Text
+                  className={cn(
+                    'font-semibold',
+                    type === 'spend' ? 'text-slate-800' : 'text-slate-600',
+                  )}
+                >
                   {t('transactions.spend')}
                 </Text>
               </Pressable>
@@ -148,7 +194,7 @@ export default function NewTransactionScreen() {
                 onPress={() => setType('income')}
                 className={cn(
                   'flex-1 py-3 rounded-2xl items-center',
-                  type === 'income' ? 'bg-emerald-50 border border-emerald-500' : 'bg-white border border-slate-200',
+                  type === 'income' ? 'bg-halal/10 border border-halal' : 'bg-white border border-slate-200',
                 )}
               >
                 <Text className={cn('font-semibold', type === 'income' ? 'text-emerald-700' : 'text-slate-600')}>
@@ -169,6 +215,46 @@ export default function NewTransactionScreen() {
               options={CATEGORIES.map((c) => ({ value: c, label: t(`categories.${c}` as const) }))}
               onChange={(v) => setCategory(v as Category)}
             />
+            {accounts.length > 0 && accounts[0] ? (
+              <Select
+                label={t('transactions.account' as const)}
+                value={accountId ?? accounts[0].id}
+                options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+                onChange={(v) => setAccountId(v)}
+              />
+            ) : null}
+            <View>
+              <Text className="text-slate-700 mb-1.5 text-sm font-medium">
+                {t('transactions.date')}
+              </Text>
+              <Pressable
+                onPress={() => setShowPicker(true)}
+                className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex-row items-center"
+              >
+                <Calendar size={18} color="#0F766E" />
+                <Text className="ms-2 text-base text-slate-800">
+                  {formatDate(date.toISOString(), locale)}
+                </Text>
+              </Pressable>
+              {showPicker ? (
+                <DateTimePicker
+                  value={date}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  maximumDate={new Date()}
+                  onChange={(event, selected) => {
+                    if (Platform.OS !== 'ios') setShowPicker(false);
+                    if (event.type === 'dismissed') return;
+                    if (selected) setDate(selected);
+                  }}
+                />
+              ) : null}
+              {Platform.OS === 'ios' && showPicker ? (
+                <View className="mt-2 items-end">
+                  <Button label={t('common.done')} variant="ghost" onPress={() => setShowPicker(false)} />
+                </View>
+              ) : null}
+            </View>
             <Input
               label={t('transactions.description')}
               value={description}
@@ -180,6 +266,8 @@ export default function NewTransactionScreen() {
           </View>
         )}
       </View>
+      {/* spacer to keep last button reachable above keyboard on small phones */}
+      <ScrollView style={{ height: 0 }} />
     </Screen>
   );
 }

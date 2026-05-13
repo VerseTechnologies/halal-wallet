@@ -34,7 +34,7 @@ export function BudgetCard({ budget }: { budget: Budget }) {
         </div>
         <BudgetBar spent={budget.spentMillimes} limit={budget.limitMillimes} />
         {pct >= 100 ? (
-          <div className="text-xs font-medium text-red-600">{t('budgets.overspent')}</div>
+          <div className="text-xs font-medium text-[var(--color-haram-deep)]">{t('budgets.overspent')}</div>
         ) : null}
       </CardContent>
     </Card>

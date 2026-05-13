@@ -20,13 +20,16 @@ export function Sidebar() {
   const pathname = usePathname();
   const { t } = useTranslation();
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-slate-200 bg-white/70 backdrop-blur-md md:flex">
+    <aside
+      aria-label={t('nav.sidebarLabel')}
+      className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-slate-200 bg-white/70 backdrop-blur-md md:flex"
+    >
       <div className="px-5 py-6">
         <Link href="/dashboard" className="inline-flex">
           <BrandLogo />
         </Link>
       </div>
-      <nav className="flex-1 space-y-1 px-3">
+      <nav aria-label={t('nav.primaryNavLabel')} className="flex-1 space-y-1 px-3">
         {ITEMS.map((it) => {
           const Icon = it.icon;
           const active = pathname === it.href || pathname.startsWith(`${it.href}/`);

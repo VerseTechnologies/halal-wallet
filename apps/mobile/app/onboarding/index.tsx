@@ -40,6 +40,9 @@ export default function OnboardingScreen() {
     const res = await setLocale(lc);
     if (res.needsReload) {
       setRestartHint(true);
+      // In Expo Go (no Updates support) the screen will stay until the user
+      // manually force-quits & reopens. We can't auto-advance step in that
+      // case because RTL hasn't flipped yet.
       return;
     }
     setStep(1);
@@ -72,9 +75,24 @@ export default function OnboardingScreen() {
   if (restartHint) {
     return (
       <Screen>
-        <View className="flex-1 items-center justify-center">
+        <View className="flex-1 items-center justify-center px-6">
           <ActivityIndicator color="#0F766E" size="large" />
-          <Text className="text-slate-700 mt-4">{t('settings.restartingArabic')}</Text>
+          <Text className="text-slate-800 text-lg font-bold mt-4 mb-2 text-center">
+            {t('settings.manualRestartTitle')}
+          </Text>
+          <Text className="text-slate-600 mt-1 text-center">
+            {t('settings.manualRestartBody')}
+          </Text>
+          <View className="mt-4">
+            <Button
+              label={t('settings.continueWithoutRestart')}
+              variant="ghost"
+              onPress={() => {
+                setRestartHint(false);
+                setStep(1);
+              }}
+            />
+          </View>
         </View>
       </Screen>
     );

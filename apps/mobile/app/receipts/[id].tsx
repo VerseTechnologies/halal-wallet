@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react-native';
+import { BackChevron } from '@/components/ui/BackChevron';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
@@ -51,9 +51,9 @@ export default function ReceiptDetailScreen() {
             onPress={() => router.back()}
             className="w-10 h-10 rounded-full bg-white items-center justify-center"
           >
-            <ChevronLeft size={20} color="#334155" />
+            <BackChevron size={20} color="#334155" />
           </Pressable>
-          <Text className="text-xl font-bold text-slate-800 ml-3">Receipt</Text>
+          <Text className="text-xl font-bold text-slate-800 ms-3">{t('receipts.title')}</Text>
         </View>
 
         <Card className="mb-4">
@@ -70,10 +70,10 @@ export default function ReceiptDetailScreen() {
 
         {receipt.ocr?.lineItems?.length ? (
           <Card className="mb-4">
-            <Text className="text-slate-800 font-semibold mb-3">Items</Text>
+            <Text className="text-slate-800 font-semibold mb-3">{t('receipts.items')}</Text>
             {receipt.ocr.lineItems.map((li, i) => (
               <View key={i} className="flex-row justify-between py-1">
-                <Text className="text-slate-700 flex-1 mr-3" numberOfLines={1}>
+                <Text className="text-slate-700 flex-1 me-3" numberOfLines={1}>
                   {li.name}
                 </Text>
                 <Text className="text-slate-800 font-semibold">

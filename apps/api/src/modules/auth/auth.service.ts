@@ -1,6 +1,10 @@
 /**
  * AuthService — signup, login, refresh rotation, logout, OTP-driven phone
  * verification. Password hashes use argon2id.
+ *
+ * All three entry points (signup, login, otp/verify) return the same shape
+ * `{ user, profile, tokens }` so the web/mobile clients can `setSession`
+ * uniformly. The stripped user never carries `passwordHash`.
  */
 import {
   ConflictException,
@@ -24,6 +28,21 @@ export interface IssuedTokens {
   accessExpiresIn: number;
 }
 
+export interface StrippedUser {
+  id: string;
+  email: string;
+  phone: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  createdAt: Date;
+}
+
+export interface AuthBundle {
+  user: StrippedUser;
+  profile: unknown;
+  tokens: IssuedTokens;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+216\d{8}$/;
 
@@ -38,10 +57,7 @@ export class AuthService {
     private readonly otp: OtpService,
   ) {}
 
-  async signup(dto: SignupDto): Promise<{
-    user: { id: string; email: string; phone: string };
-    tokens: IssuedTokens;
-  }> {
+  async signup(dto: SignupDto): Promise<AuthBundle> {
     const existing = await this.prisma.user.findFirst({
       where: { OR: [{ email: dto.email.toLowerCase() }, { phone: dto.phone }] },
       select: { id: true },
@@ -54,7 +70,7 @@ export class AuthService {
     }
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-    const user = await this.prisma.user.create({
+    const created = await this.prisma.user.create({
       data: {
         email: dto.email.toLowerCase(),
         phone: dto.phone,
@@ -70,22 +86,27 @@ export class AuthService {
           create: { goldPriceMillimesPerGram: BigInt(240_000) },
         },
       },
-      select: { id: true, email: true, phone: true },
+      include: { profile: true },
     });
 
     // Kick off phone OTP (dev = console log)
-    await this.otp.requestCode(dto.phone, user.id).catch((err) => {
+    await this.otp.requestCode(dto.phone, created.id).catch((err) => {
       this.logger.error(`Failed to send signup OTP for ${dto.phone}`, err as Error);
     });
 
-    const tokens = await this.issueTokens(user);
-    return { user, tokens };
+    const tokens = await this.issueTokens({
+      id: created.id,
+      email: created.email,
+      phone: created.phone,
+    });
+    return {
+      user: stripUser(created),
+      profile: created.profile,
+      tokens,
+    };
   }
 
-  async login(dto: LoginDto): Promise<{
-    user: { id: string; email: string; phone: string };
-    tokens: IssuedTokens;
-  }> {
+  async login(dto: LoginDto): Promise<AuthBundle> {
     const where = EMAIL_RE.test(dto.identifier)
       ? { email: dto.identifier.toLowerCase() }
       : PHONE_RE.test(dto.identifier)
@@ -100,7 +121,7 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where,
-      select: { id: true, email: true, phone: true, passwordHash: true },
+      include: { profile: true },
     });
     if (!user) {
       // Constant-time-ish: still run a verify against a dummy hash to mask timing.
@@ -124,20 +145,28 @@ export class AuthService {
       });
     }
 
+    // Defensive: every authenticated user should have a profile row. If the
+    // record is missing (e.g. a partial seed), create a blank one so the
+    // contract holds.
+    let profile = user.profile;
+    if (!profile) {
+      profile = await this.prisma.profile.create({
+        data: { userId: user.id, fullName: 'New user', onboardingComplete: false },
+      });
+    }
+
     const tokens = await this.issueTokens({
       id: user.id,
       email: user.email,
       phone: user.phone,
     });
-    return {
-      user: { id: user.id, email: user.email, phone: user.phone },
-      tokens,
-    };
+    return { user: stripUser(user), profile, tokens };
   }
 
   /**
-   * Rotate the refresh token: invalidate the supplied one, issue a fresh pair.
-   * Returns 401 if the supplied token is expired/unknown.
+   * Rotate the refresh token atomically: invalidate the supplied one and mint
+   * a fresh pair. Uses `updateMany` so concurrent refresh attempts can't both
+   * revoke and reissue — only one race winner survives.
    */
   async refresh(refreshToken: string): Promise<IssuedTokens> {
     type Payload = { sub: string; jti: string; type: 'refresh' };
@@ -154,19 +183,23 @@ export class AuthService {
     }
 
     const tokenHash = hashToken(refreshToken);
-    const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
-    if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
+
+    // Atomic revoke: returns count=1 only for the winner of the race.
+    const result = await this.prisma.refreshToken.updateMany({
+      where: { tokenHash, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { revokedAt: new Date() },
+    });
+    if (result.count !== 1) {
       throw new UnauthorizedException({
         code: 'invalid_refresh',
         message: 'Refresh token revoked or expired',
       });
     }
 
-    // One-time use: revoke this token before minting a new one.
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
-    });
+    const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
+    if (!stored) {
+      throw new UnauthorizedException({ code: 'invalid_refresh', message: 'Refresh token missing' });
+    }
 
     const user = await this.prisma.user.findUnique({
       where: { id: stored.userId },
@@ -187,28 +220,39 @@ export class AuthService {
   }
 
   /**
-   * After a successful OTP verification, mark phone as verified.
-   * Also defensively creates a profile if absent.
+   * After a successful OTP verification, mark phone as verified, ensure the
+   * profile exists, mint a fresh token pair, and return the `{user, profile,
+   * tokens}` bundle so the client can put the session in a single hop.
    */
-  async markPhoneVerified(phone: string): Promise<void> {
+  async completeOtpVerification(phone: string): Promise<AuthBundle | null> {
     const user = await this.prisma.user.findUnique({
       where: { phone },
-      select: { id: true, phoneVerified: true },
+      include: { profile: true },
     });
-    if (!user) return;
-    if (user.phoneVerified) return;
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        phoneVerified: true,
-        profile: {
-          upsert: {
-            create: { fullName: 'New user', onboardingComplete: false },
-            update: {},
-          },
-        },
-      },
+    if (!user) return null;
+
+    if (!user.phoneVerified) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { phoneVerified: true },
+      });
+      user.phoneVerified = true;
+    }
+
+    let profile = user.profile;
+    if (!profile) {
+      profile = await this.prisma.profile.create({
+        data: { userId: user.id, fullName: 'New user', onboardingComplete: false },
+      });
+    }
+
+    const tokens = await this.issueTokens({
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
     });
+
+    return { user: stripUser(user), profile, tokens };
   }
 
   async issueTokens(user: {
@@ -255,6 +299,24 @@ export class AuthService {
       accessExpiresIn: Math.floor(parseDurationMs(accessTtl) / 1000),
     };
   }
+}
+
+function stripUser(user: {
+  id: string;
+  email: string;
+  phone: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  createdAt: Date;
+}): StrippedUser {
+  return {
+    id: user.id,
+    email: user.email,
+    phone: user.phone,
+    emailVerified: user.emailVerified,
+    phoneVerified: user.phoneVerified,
+    createdAt: user.createdAt,
+  };
 }
 
 function hashToken(token: string): string {

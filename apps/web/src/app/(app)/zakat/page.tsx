@@ -63,7 +63,8 @@ export default function ZakatPage() {
     void reload();
   }, [reload]);
 
-  const aboveNisab = (state?.netZakatableMillimes ?? 0) >= (state?.nisabMillimes ?? 0);
+  const aboveNisab =
+    BigInt(state?.netZakatableMillimes ?? 0) >= BigInt(state?.nisabMillimes ?? 0);
 
   React.useEffect(() => {
     if (state?.zakatDueMillimes) setAmount(String(millimesToDt(state.zakatDueMillimes)));
@@ -120,7 +121,7 @@ export default function ZakatPage() {
             <div className="text-xs font-medium uppercase tracking-wider text-[var(--color-accent)]">
               {t('zakat.amount')}
             </div>
-            <div className="font-serif text-5xl font-semibold tracking-tight text-slate-900 md:text-6xl">
+            <div className="text-4xl font-semibold tracking-tight text-[var(--color-accent)] md:text-6xl">
               {formatDT(state?.zakatDueMillimes ?? 0, locale, { useArabicNumerals })}
             </div>
             <div className="text-sm text-slate-600">
@@ -165,16 +166,18 @@ export default function ZakatPage() {
               </a>
             </div>
           </div>
-          <NisabRing
-            haulDays={state?.haulDays ?? 354}
-            elapsed={state?.haulDaysElapsed ?? 0}
-          />
+          <div className="aspect-square max-w-[220px] w-full mx-auto">
+            <NisabRing
+              haulDays={state?.haulDays ?? 354}
+              elapsed={state?.haulDaysElapsed ?? 0}
+            />
+          </div>
         </CardContent>
       </Card>
 
       {state?.haulComplete ? (
-        <Card className="border-red-200 bg-red-50/60">
-          <CardContent className="p-5 text-sm font-medium text-red-700">
+        <Card className="border-[var(--color-haram-soft)] bg-[var(--color-haram-soft)]/60">
+          <CardContent className="p-5 text-sm font-medium text-[var(--color-haram-deep)]">
             {t('zakat.dueNow')}
           </CardContent>
         </Card>
@@ -198,8 +201,8 @@ export default function ZakatPage() {
             <div className="space-y-1.5">
               <Label>{t('zakat.paidAmount')} (DT)</Label>
               <Input
-                type="number"
-                step="0.001"
+                type="text"
+                inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 dir="ltr"

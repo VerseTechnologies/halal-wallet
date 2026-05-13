@@ -36,6 +36,8 @@ interface FetchOpts {
   skipRefresh?: boolean;
   // Don't attach an access token, used by login/signup/refresh.
   anonymous?: boolean;
+  // Abort in-flight request (used by OCR poll cleanup, etc.).
+  signal?: AbortSignal;
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
@@ -98,6 +100,7 @@ export async function apiFetch<T = unknown>(path: string, opts: FetchOpts = {}):
       method: opts.method ?? (body ? 'POST' : 'GET'),
       headers,
       body,
+      signal: opts.signal,
     });
 
   let res = await doFetch();

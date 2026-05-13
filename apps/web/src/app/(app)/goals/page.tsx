@@ -69,8 +69,14 @@ export default function GoalsPage() {
     void load();
   }, []);
 
-  const totalSaved = items.reduce((s, g) => s + g.currentMillimes, 0);
-  const totalTarget = items.reduce((s, g) => s + g.targetMillimes, 0);
+  const totalSaved = items.reduce(
+    (s, g) => s + Number(BigInt(g.currentMillimes as unknown as bigint | number | string)),
+    0,
+  );
+  const totalTarget = items.reduce(
+    (s, g) => s + Number(BigInt(g.targetMillimes as unknown as bigint | number | string)),
+    0,
+  );
 
   async function submit() {
     setSaving(true);
@@ -127,11 +133,11 @@ export default function GoalsPage() {
             </DialogHeader>
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Name</Label>
+                <Label>{t('goals.name')}</Label>
                 <Input value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
               <div className="space-y-1.5">
-                <Label>Template</Label>
+                <Label>{t('goals.template')}</Label>
                 <Select value={template} onValueChange={(v) => setTemplate(v as SavingsGoalTemplate)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -149,8 +155,8 @@ export default function GoalsPage() {
                 <div className="space-y-1.5">
                   <Label>{t('goals.target')} (DT)</Label>
                   <Input
-                    type="number"
-                    step="0.001"
+                    type="text"
+                    inputMode="decimal"
                     value={target}
                     onChange={(e) => setTarget(e.target.value)}
                     required
@@ -160,8 +166,8 @@ export default function GoalsPage() {
                 <div className="space-y-1.5">
                   <Label>{t('goals.monthly')} (DT)</Label>
                   <Input
-                    type="number"
-                    step="0.001"
+                    type="text"
+                    inputMode="decimal"
                     value={monthly}
                     onChange={(e) => setMonthly(e.target.value)}
                     dir="ltr"
@@ -194,7 +200,7 @@ export default function GoalsPage() {
       ) : items.length === 0 ? (
         <Card>
           <CardContent className="grid place-items-center px-6 py-16 text-center text-sm text-slate-500">
-            No goals yet. Click “{t('goals.addGoal')}”.
+            {t('goals.empty', { add: `“${t('goals.addGoal')}”` })}
           </CardContent>
         </Card>
       ) : (

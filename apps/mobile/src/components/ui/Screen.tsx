@@ -10,17 +10,27 @@ interface Props extends ViewProps {
   edges?: ('top' | 'right' | 'bottom' | 'left')[];
 }
 
-/** Page wrapper with safe area + optional scroll + keyboard avoidance. */
+/**
+ * Page wrapper with safe area + optional scroll + keyboard avoidance.
+ *
+ * Defaults to consuming all four safe-area edges. Tab routes still get the
+ * right behavior because the tab navigator subtracts its own height from the
+ * usable area, so the bottom edge isn't double-counted.
+ *
+ * `scrollable` implies `keyboard={true}` — the common case for screens with
+ * inputs scattered through a list.
+ */
 export function Screen({
   children,
   scrollable = false,
   padded = true,
-  keyboard = false,
-  edges = ['top', 'left', 'right'],
+  keyboard,
+  edges = ['top', 'left', 'right', 'bottom'],
   className,
   style,
   ...rest
 }: Props) {
+  const useKeyboard = keyboard ?? scrollable;
   const inner = padded ? <View className="px-5 pb-8">{children}</View> : children;
 
   let body: React.ReactNode = inner;
@@ -35,7 +45,7 @@ export function Screen({
     );
   }
 
-  if (keyboard) {
+  if (useKeyboard) {
     body = (
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

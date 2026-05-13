@@ -9,7 +9,7 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { useToast } from '@/components/ui/Toast';
 import { getZakatState, listAssets, upsertAsset, markPaid } from '@/lib/api/zakat';
-import { formatDT, parseDtToMillimes } from '@/lib/money';
+import { formatDT, parseDtToMillimes, toMillimes } from '@/lib/money';
 import { formatHijriDate } from '@/lib/dates';
 import type { ZakatAsset, ZakatAssetType, ZakatState } from '@zubbi/types';
 import { Coins, Sparkles } from 'lucide-react-native';
@@ -31,6 +31,7 @@ export default function ZakatScreen() {
   const [state, setState] = useState<ZakatState | null>(null);
   const [assets, setAssets] = useState<ZakatAsset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [edited, setEdited] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -59,28 +60,33 @@ export default function ZakatScreen() {
     return String(Math.abs(a.valueMillimes) / 1000);
   }
 
-  async function commit(typ: ZakatAssetType) {
-    const raw = edited[typ];
-    if (raw === undefined) return;
+  async function commitAll() {
+    const entries = Object.entries(edited);
+    if (entries.length === 0) return;
+    setSaving(true);
     try {
-      if (typ === 'gold_grams' || typ === 'silver_grams') {
-        await upsertAsset({ type: typ, units: raw === '' ? 0 : Number(raw) });
-      } else {
-        await upsertAsset({ type: typ, valueMillimes: parseDtToMillimes(raw) });
+      for (const [typ, raw] of entries) {
+        const assetType = typ as ZakatAssetType;
+        if (assetType === 'gold_grams' || assetType === 'silver_grams') {
+          await upsertAsset({ type: assetType, units: raw === '' ? 0 : Number(raw) });
+        } else {
+          await upsertAsset({ type: assetType, valueMillimes: parseDtToMillimes(raw) });
+        }
       }
-      const next = { ...edited };
-      delete next[typ];
-      setEdited(next);
+      setEdited({});
+      toast.show('success', t('common.success'));
       await load();
     } catch (err) {
       toast.show('error', err instanceof Error ? err.message : t('common.errorTitle'));
+    } finally {
+      setSaving(false);
     }
   }
 
   async function payNow() {
     if (!state) return;
     try {
-      await markPaid({ amountMillimes: state.zakatDueMillimes });
+      await markPaid({ amountMillimes: Number(BigInt(toMillimes(state.zakatDueMillimes))) });
       toast.show('success', t('common.success'));
       await load();
     } catch (err) {
@@ -98,7 +104,9 @@ export default function ZakatScreen() {
     );
   }
 
-  const aboveNisab = state ? state.netZakatableMillimes >= state.nisabMillimes : false;
+  const aboveNisab = state
+    ? BigInt(toMillimes(state.netZakatableMillimes)) >= BigInt(toMillimes(state.nisabMillimes))
+    : false;
   const haulRing = state ? (state.haulDaysElapsed / state.haulDays) * 100 : 0;
   const daysLeft = state ? Math.max(0, state.haulDays - state.haulDaysElapsed) : 0;
 
@@ -108,11 +116,9 @@ export default function ZakatScreen() {
         <View className="pt-3 mb-3 flex-row items-center justify-between">
           <View>
             <Text className="text-2xl font-bold text-slate-800">{t('zakat.title')}</Text>
-            {locale === 'ar' ? (
-              <Text className="text-slate-500 mt-1">
-                {t('zakat.hijri')}: {formatHijriDate(new Date().toISOString())}
-              </Text>
-            ) : null}
+            <Text className="text-slate-500 mt-1">
+              {t('zakat.hijri')}: {formatHijriDate(new Date().toISOString(), locale)}
+            </Text>
           </View>
           <View className="w-10 h-10 rounded-2xl bg-accent/20 items-center justify-center">
             <Coins size={20} color="#88660E" />
@@ -123,7 +129,7 @@ export default function ZakatScreen() {
           <Card className="mb-4" style={{ backgroundColor: '#FDF8E7' }}>
             <View className="flex-row items-center">
               <Sparkles size={20} color="#88660E" />
-              <Text className="ml-2 font-bold text-accent-700">{t('zakat.zakatDue')}</Text>
+              <Text className="ms-2 font-bold text-accent-700">{t('zakat.zakatDue')}</Text>
             </View>
           </Card>
         ) : null}
@@ -171,11 +177,18 @@ export default function ZakatScreen() {
                     value={valueOf(key)}
                     onChangeText={(v) => setEdited((e) => ({ ...e, [key]: v }))}
                     keyboardType="decimal-pad"
-                    onBlur={() => commit(key)}
                   />
                 </View>
               </View>
             ))}
+            {Object.keys(edited).length > 0 ? (
+              <Button
+                label={t('common.save')}
+                loading={saving}
+                onPress={commitAll}
+                fullWidth
+              />
+            ) : null}
           </View>
         </Card>
 

@@ -89,6 +89,7 @@ export default function OnboardingPage() {
             <button
               key={l}
               type="button"
+              aria-pressed={locale === l}
               onClick={() => void setLocale(l)}
               className={cn(
                 'rounded-2xl border p-5 text-center transition-all',
@@ -168,7 +169,7 @@ export default function OnboardingPage() {
                     : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
                 )}
               >
-                {active ? <Check className="mr-1 inline h-3.5 w-3.5" /> : null}
+                {active ? <Check className="me-1 inline h-3.5 w-3.5" /> : null}
                 {t(`onboarding.goalOptions.${g}`)}
               </button>
             );

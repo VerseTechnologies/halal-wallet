@@ -4,7 +4,18 @@
  * Money:
  *   - amountMillimes is stored as a non-negative bigint magnitude.
  *   - The `type` column ('spend' | 'income') carries the direction.
- *   - currentBalanceMillimes on Account is recalculated on every mutation.
+ *   - currentBalanceMillimes on Account is maintained atomically using
+ *     `{ increment }` / `{ decrement }` inside the same `prisma.$transaction`
+ *     as the transaction insert, so concurrent inserts never persist a stale
+ *     balance.
+ *
+ * Round-up on spend:
+ *   - If the user has `profile.roundUpEnabled` and a `defaultRoundUpGoalId`,
+ *     spends get rounded up to the next whole DT and the difference is added
+ *     as a `goal_contribution` on the default goal — atomically inside the
+ *     same `$transaction` as the transaction insert. If the round-up would
+ *     overshoot the goal target, the contribution is skipped (still records
+ *     the transaction; user's spend isn't blocked by a saturated goal).
  *
  * Classification:
  *   - On create the classifier is called via HalalClassifier and its result is
@@ -21,6 +32,7 @@ import {
 } from '@nestjs/common';
 import { HalalClassifier } from '@zubbi/ai';
 import type { Prisma } from '@prisma/client';
+import { MILLIMES_PER_DT } from '@zubbi/types';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { HALAL_CLASSIFIER } from '../ai/ai.module';
 import type {
@@ -29,6 +41,9 @@ import type {
   TransactionFilterDto,
   UpdateTransactionDto,
 } from './dto/transaction.dto';
+
+/** Hard cap on rows processed by reclassify-all in one invocation. */
+const RECLASSIFY_BATCH_CAP = 500;
 
 @Injectable()
 export class TransactionsService {
@@ -98,7 +113,12 @@ export class TransactionsService {
 
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
-      select: { locale: true, classificationStrictness: true },
+      select: {
+        locale: true,
+        classificationStrictness: true,
+        roundUpEnabled: true,
+        defaultRoundUpGoalId: true,
+      },
     });
 
     const classification = await this.classifier.classify({
@@ -116,7 +136,12 @@ export class TransactionsService {
     });
 
     const amount = BigInt(Math.abs(dto.amountMillimes));
-    const tx = await this.prisma.transaction.create({
+
+    // Compute the round-up contribution (if any) up-front so it can join the
+    // same `$transaction` as the insert + balance bump.
+    const roundUp = await this.maybeComputeRoundUp(userId, dto.type, amount, profile);
+
+    const txCreate = this.prisma.transaction.create({
       data: {
         userId,
         accountId: dto.accountId ?? null,
@@ -136,7 +161,41 @@ export class TransactionsService {
       },
     });
 
-    if (dto.accountId) await this.recomputeBalance(dto.accountId);
+    const ops: Prisma.PrismaPromise<unknown>[] = [txCreate];
+    if (dto.accountId) {
+      // Use atomic increment/decrement instead of full re-scan; the magnitude
+      // of the change is `+amount` for income, `-amount` for spend.
+      ops.push(
+        this.prisma.account.update({
+          where: { id: dto.accountId },
+          data: {
+            currentBalanceMillimes:
+              dto.type === 'income' ? { increment: amount } : { decrement: amount },
+          },
+        }),
+      );
+    }
+    if (roundUp) {
+      ops.push(
+        this.prisma.goalContribution.create({
+          data: {
+            goalId: roundUp.goalId,
+            userId,
+            amountMillimes: roundUp.amount,
+            source: 'round_up',
+            // The transactionId can't be wired up here because the
+            // GoalContribution.transactionId references Transaction(id) which
+            // we don't yet know — leave null. UI can attribute via timestamp.
+            transactionId: null,
+          },
+        }),
+        this.prisma.savingsGoal.update({
+          where: { id: roundUp.goalId },
+          data: { currentMillimes: { increment: roundUp.amount } },
+        }),
+      );
+    }
+    const [tx] = await this.prisma.$transaction(ops);
     return tx;
   }
 
@@ -202,7 +261,9 @@ export class TransactionsService {
 
     const updated = await this.prisma.transaction.update({ where: { id }, data });
 
-    // Recompute balance(s) — both old and new account if moved.
+    // Recompute balance(s) — both old and new account if moved. The edit path
+    // is rarer than create and the math depends on multiple field deltas, so
+    // a full scan is simplest here.
     const accountsToRecompute = new Set<string>();
     if (before.accountId) accountsToRecompute.add(before.accountId);
     if (updated.accountId) accountsToRecompute.add(updated.accountId);
@@ -230,9 +291,16 @@ export class TransactionsService {
   }
 
   /**
-   * Re-classify every non-overridden transaction for a user. Returns counts.
+   * Re-classify every non-overridden transaction for a user, deduplicated by
+   * `(merchant, description, category)`. Returns `{ scanned, groups, updated }`.
+   *
+   * Caps at the {@link RECLASSIFY_BATCH_CAP} most recent rows per call. The
+   * cap and the per-group classification together keep this from blowing the
+   * OVH budget on large datasets.
    */
-  async reclassifyAll(userId: string): Promise<{ scanned: number; updated: number }> {
+  async reclassifyAll(
+    userId: string,
+  ): Promise<{ scanned: number; groups: number; updated: number }> {
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
       select: { locale: true, classificationStrictness: true },
@@ -244,6 +312,8 @@ export class TransactionsService {
 
     const rows = await this.prisma.transaction.findMany({
       where: { userId, classificationOverridden: false },
+      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      take: RECLASSIFY_BATCH_CAP,
       select: {
         id: true,
         merchant: true,
@@ -251,34 +321,60 @@ export class TransactionsService {
         category: true,
         amountMillimes: true,
         halalStatus: true,
+        halalReason: true,
         halalRuleId: true,
       },
     });
 
+    // Group by (merchant, description, category). One classification per group
+    // is reused for every member, avoiding N OVH calls when the same merchant
+    // appears 100 times in the history.
+    const groups = new Map<
+      string,
+      { sample: (typeof rows)[number]; ids: string[] }
+    >();
+    for (const r of rows) {
+      const key = `${r.merchant}\x1f${r.description}\x1f${r.category}`;
+      const g = groups.get(key);
+      if (g) g.ids.push(r.id);
+      else groups.set(key, { sample: r, ids: [r.id] });
+    }
+
     let updated = 0;
-    for (const row of rows) {
+    for (const [, { sample, ids }] of groups) {
       const c = await this.classifier
         .classify({
-          merchant: row.merchant,
-          description: row.description,
-          category: row.category as (typeof CATEGORIES_ENUM)[number] | undefined,
-          amountMillimes: Number(row.amountMillimes),
+          merchant: sample.merchant,
+          description: sample.description,
+          category: sample.category as (typeof CATEGORIES_ENUM)[number] | undefined,
+          amountMillimes: Number(sample.amountMillimes),
           locale,
           strictness,
         })
         .catch((err) => {
-          this.logger.warn(`Reclassify failed for tx ${row.id}: ${(err as Error).message}`);
+          this.logger.warn(
+            `Reclassify failed for group ${sample.merchant}: ${(err as Error).message}`,
+          );
           return null;
         });
       if (!c) continue;
-      if (c.status === row.halalStatus && c.ruleId === row.halalRuleId) continue;
-      await this.prisma.transaction.update({
-        where: { id: row.id },
+      // Filter ids in this group whose persisted classification already
+      // matches — skipping pointless updates.
+      const stale = rows.filter(
+        (r) =>
+          ids.includes(r.id) &&
+          (r.halalStatus !== c.status ||
+            r.halalReason !== c.reason ||
+            r.halalRuleId !== c.ruleId),
+      );
+      if (stale.length === 0) continue;
+      const result = await this.prisma.transaction.updateMany({
+        where: { id: { in: stale.map((r) => r.id) } },
         data: { halalStatus: c.status, halalReason: c.reason, halalRuleId: c.ruleId },
       });
-      updated += 1;
+      updated += result.count;
     }
-    return { scanned: rows.length, updated };
+    return { scanned: rows.length, groups: groups.size, updated };
   }
 
   // ─── helpers ──────────────────────────────────────────────────────────────
@@ -308,6 +404,40 @@ export class TransactionsService {
       where: { id: accountId },
       data: { currentBalanceMillimes: balance },
     });
+  }
+
+  /**
+   * Returns the round-up to apply (goalId + amount in millimes) if the user
+   * has the feature enabled, the transaction is a spend, and the goal isn't
+   * already saturated. Returns `null` to skip.
+   */
+  private async maybeComputeRoundUp(
+    userId: string,
+    type: 'spend' | 'income',
+    amount: bigint,
+    profile: {
+      roundUpEnabled?: boolean | null;
+      defaultRoundUpGoalId?: string | null;
+    } | null,
+  ): Promise<{ goalId: string; amount: bigint } | null> {
+    if (!profile?.roundUpEnabled || !profile.defaultRoundUpGoalId) return null;
+    if (type !== 'spend') return null;
+    if (amount <= 0n) return null;
+
+    const dt = BigInt(MILLIMES_PER_DT);
+    const remainder = amount % dt;
+    if (remainder === 0n) return null; // exact-DT spends contribute nothing
+    const roundUp = dt - remainder;
+
+    // Skip if it'd push the goal past target.
+    const goal = await this.prisma.savingsGoal.findUnique({
+      where: { id: profile.defaultRoundUpGoalId },
+      select: { id: true, userId: true, currentMillimes: true, targetMillimes: true },
+    });
+    if (!goal || goal.userId !== userId) return null;
+    if (goal.currentMillimes + roundUp > goal.targetMillimes) return null;
+
+    return { goalId: goal.id, amount: roundUp };
   }
 }
 

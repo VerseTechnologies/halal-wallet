@@ -10,7 +10,7 @@ import { useAuth } from '@/lib/auth/context';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { getHealthScore } from '@/lib/api/health';
 import { listTransactions } from '@/lib/api/transactions';
-import { formatDT } from '@/lib/money';
+import { asMillimesNumber, formatDT } from '@/lib/money';
 import type { HealthScore, Transaction } from '@zubbi/types';
 
 export default function DashboardScreen() {
@@ -53,7 +53,7 @@ export default function DashboardScreen() {
     const byCategory = new Map<string, number>();
     for (const tx of recent) {
       if (!tx.date.startsWith(ym)) continue;
-      const abs = Math.abs(tx.amountMillimes);
+      const abs = Math.abs(asMillimesNumber(tx.amountMillimes));
       if (tx.type === 'income') income += abs;
       else {
         spend += abs;

@@ -8,10 +8,10 @@ import { Global, Module, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HalalClassifier, OvhAiClient, ReceiptOcr, type AiLogger } from '@zubbi/ai';
 import type { Env } from '../../common/config/env.schema';
+import { AiHealth } from './ai.health';
+import { OVH_AI_CLIENT, HALAL_CLASSIFIER, RECEIPT_OCR } from './ai.tokens';
 
-export const OVH_AI_CLIENT = Symbol('OVH_AI_CLIENT');
-export const HALAL_CLASSIFIER = Symbol('HALAL_CLASSIFIER');
-export const RECEIPT_OCR = Symbol('RECEIPT_OCR');
+export { OVH_AI_CLIENT, HALAL_CLASSIFIER, RECEIPT_OCR } from './ai.tokens';
 
 function bridgeLogger(name: string): AiLogger {
   const log = new Logger(name);
@@ -60,6 +60,7 @@ function bridgeLogger(name: string): AiLogger {
         });
       },
     },
+    AiHealth,
   ],
   exports: [OVH_AI_CLIENT, HALAL_CLASSIFIER, RECEIPT_OCR],
 })

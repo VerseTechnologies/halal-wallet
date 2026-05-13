@@ -4,8 +4,10 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   ArrayMaxSize,
+  ValidateIf,
 } from 'class-validator';
 
 export class UpdateProfileDto {
@@ -39,6 +41,15 @@ export class UpdateProfileDto {
   @ArrayMaxSize(20)
   @IsString({ each: true })
   goals?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  roundUpEnabled?: boolean;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID()
+  defaultRoundUpGoalId?: string | null;
 
   @IsOptional()
   @IsBoolean()

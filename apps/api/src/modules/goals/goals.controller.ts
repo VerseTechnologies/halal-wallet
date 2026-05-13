@@ -76,4 +76,14 @@ export class GoalsController {
   ) {
     return this.goals.listContributions(userId, id);
   }
+
+  @Delete(':id/contributions/:contributionId')
+  @HttpCode(204)
+  async removeContribution(
+    @CurrentUser('id') userId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('contributionId', new ParseUUIDPipe()) contributionId: string,
+  ): Promise<void> {
+    await this.goals.removeContribution(userId, id, contributionId);
+  }
 }

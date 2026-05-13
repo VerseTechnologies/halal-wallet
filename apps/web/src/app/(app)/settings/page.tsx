@@ -2,8 +2,8 @@
 
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, LogOut, RefreshCcw, Sparkles } from 'lucide-react';
-import type { ClassificationStrictness, Locale, SavingsGoal } from '@zubbi/types';
+import { Globe, LogOut, RefreshCcw, Sparkles, Trash2, Wallet } from 'lucide-react';
+import type { Account, ClassificationStrictness, Locale, SavingsGoal } from '@zubbi/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,7 +24,9 @@ import { useLocale } from '@/components/providers/locale-provider';
 import { listGoals } from '@/lib/api/goals';
 import { updateProfile } from '@/lib/api/profile';
 import { reclassifyAll } from '@/lib/api/transactions';
+import { listAccounts, deleteAccount } from '@/lib/api/accounts';
 import { ApiError } from '@/lib/api/client';
+import { formatDT } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 export default function SettingsPage() {
@@ -33,14 +35,36 @@ export default function SettingsPage() {
   const { profile, refresh, logout } = useAuth();
   const { locale, setLocale, useArabicNumerals, setUseArabicNumerals } = useLocale();
   const [goals, setGoals] = React.useState<SavingsGoal[]>([]);
+  const [accounts, setAccounts] = React.useState<Account[]>([]);
   const [busy, setBusy] = React.useState(false);
   const isDev = process.env.NEXT_PUBLIC_ENV === 'development';
+
+  const reloadAccounts = React.useCallback(() => {
+    void listAccounts()
+      .then(setAccounts)
+      .catch(() => setAccounts([]));
+  }, []);
 
   React.useEffect(() => {
     void listGoals()
       .then(setGoals)
       .catch(() => setGoals([]));
-  }, []);
+    reloadAccounts();
+  }, [reloadAccounts]);
+
+  async function onDeleteAccount(id: string) {
+    try {
+      await deleteAccount(id);
+      reloadAccounts();
+      toast.add({ title: t('common.deleted'), intent: 'success' });
+    } catch (err) {
+      toast.add({
+        title: t('common.error'),
+        description: err instanceof ApiError ? err.message : undefined,
+        intent: 'error',
+      });
+    }
+  }
 
   async function onChangeStrictness(v: ClassificationStrictness) {
     try {
@@ -61,8 +85,8 @@ export default function SettingsPage() {
     try {
       const res = await reclassifyAll();
       toast.add({
-        title: 'Re-classified',
-        description: `${res.updated} transactions updated.`,
+        title: t('settings.reclassifyAllDoneTitle'),
+        description: t('settings.reclassifyAllDoneDesc', { count: res.updated }),
         intent: 'success',
       });
     } catch (err) {
@@ -115,7 +139,11 @@ export default function SettingsPage() {
           <Row
             title={t('settings.arabicNumerals')}
             control={
-              <Toggle on={useArabicNumerals} onToggle={() => setUseArabicNumerals(!useArabicNumerals)} />
+              <Toggle
+                on={useArabicNumerals}
+                onToggle={() => setUseArabicNumerals(!useArabicNumerals)}
+                ariaLabel={t('settings.arabicNumerals')}
+              />
             }
           />
         </CardContent>
@@ -163,8 +191,8 @@ export default function SettingsPage() {
                 onValueChange={() => {
                   /* PATCH /goals/:id { isDefaultRoundUp: true } — left as TODO until UX is finalized */
                   toast.add({
-                    title: 'Round-up',
-                    description: 'Linked goal will be saved next.',
+                    title: t('settings.roundUp'),
+                    description: t('settings.roundUpLinkedSoon'),
                     intent: 'success',
                   });
                 }}
@@ -182,6 +210,46 @@ export default function SettingsPage() {
               </Select>
             }
           />
+        </CardContent>
+      </Card>
+
+      {/* Linked accounts */}
+      <Card>
+        <CardContent className="space-y-3 p-6">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-slate-500" />
+            <div className="text-sm font-semibold text-slate-900">{t('settings.linkedAccounts')}</div>
+          </div>
+          {accounts.length === 0 ? (
+            <div className="text-sm text-slate-500">{t('settings.linkedAccountsEmpty')}</div>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {accounts.map((a) => (
+                <li key={a.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-slate-900">
+                      {a.name}
+                      {a.last4 ? (
+                        <span className="ms-2 text-xs text-slate-500">···{a.last4}</span>
+                      ) : null}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {formatDT(a.currentBalanceMillimes, locale, { useArabicNumerals })}
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void onDeleteAccount(a.id)}
+                    aria-label={t('settings.disconnect')}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {t('settings.disconnect')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 
@@ -208,7 +276,7 @@ export default function SettingsPage() {
         <CardContent className="flex items-center justify-between p-6">
           <div>
             <div className="text-sm font-semibold text-slate-900">{t('settings.logout')}</div>
-            <div className="text-xs text-slate-500">Sign out of this device.</div>
+            <div className="text-xs text-slate-500">{t('settings.signOutThisDevice')}</div>
           </div>
           <Button variant="destructive" onClick={() => void logout()}>
             <LogOut className="h-4 w-4" />
@@ -240,12 +308,21 @@ function Row({
   );
 }
 
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+function Toggle({
+  on,
+  onToggle,
+  ariaLabel,
+}: {
+  on: boolean;
+  onToggle: () => void;
+  ariaLabel?: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
+      aria-label={ariaLabel}
       onClick={onToggle}
       className={cn(
         'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',

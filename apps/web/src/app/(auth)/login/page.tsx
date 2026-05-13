@@ -85,7 +85,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPw((v) => !v)}
               className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-700"
-              aria-label={showPw ? 'hide password' : 'show password'}
+              aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
             >
               {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

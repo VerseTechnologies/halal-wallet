@@ -8,30 +8,34 @@ import {
 } from './session';
 import { fetchMe } from '../api/auth';
 import { API_BASE_URL } from '../api/client';
-import type { User } from '@zubbi/types';
+import type { Profile, User } from '@zubbi/types';
 
 interface AuthState {
   user: User | null;
+  profile: Profile | null;
   status: 'bootstrapping' | 'authenticated' | 'unauthenticated';
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
-  /** Call after a successful login/signup/verify so we can hydrate `user`. */
-  onAuthenticated: () => Promise<void>;
+  /** Call after a successful login/signup/verify so we can hydrate `user`+`profile`. */
+  onAuthenticated: (snapshot?: { user: User; profile: Profile }) => Promise<void>;
 }
 
 const AuthCtx = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<AuthState['status']>('bootstrapping');
 
   const hydrate = useCallback(async () => {
     try {
       const me = await fetchMe();
-      setUser(me);
+      setUser(me.user);
+      setProfile(me.profile);
       setStatus('authenticated');
     } catch {
       setUser(null);
+      setProfile(null);
       await clearSession();
       setStatus('unauthenticated');
     }
@@ -72,20 +76,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await clearSession();
     setUser(null);
+    setProfile(null);
     setStatus('unauthenticated');
   }, []);
 
-  const onAuthenticated = useCallback(async () => {
-    // Tokens were already stored by the login helper.
-    if (!getAccessToken()) {
-      setStatus('unauthenticated');
-      return;
-    }
-    await hydrate();
-  }, [hydrate]);
+  const onAuthenticated = useCallback(
+    async (snapshot?: { user: User; profile: Profile }) => {
+      // Tokens were already stored by the login helper.
+      if (!getAccessToken()) {
+        setStatus('unauthenticated');
+        return;
+      }
+      // Prefer the snapshot returned by the auth endpoint to avoid a round-trip.
+      if (snapshot) {
+        setUser(snapshot.user);
+        setProfile(snapshot.profile);
+        setStatus('authenticated');
+        return;
+      }
+      await hydrate();
+    },
+    [hydrate],
+  );
 
   return (
-    <AuthCtx.Provider value={{ user, status, refresh: hydrate, signOut, onAuthenticated }}>
+    <AuthCtx.Provider
+      value={{ user, profile, status, refresh: hydrate, signOut, onAuthenticated }}
+    >
       {children}
     </AuthCtx.Provider>
   );

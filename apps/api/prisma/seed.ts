@@ -114,6 +114,9 @@ async function main(): Promise<void> {
           employmentType: 'salaried',
           ageRange: '25_32',
           goals: ['Apartment down payment', 'Hajj', 'Emergency fund'],
+          // Round-up is opt-in — the demo profile keeps it off so the seed
+          // doesn't auto-create goal contributions.
+          roundUpEnabled: false,
           onboardingComplete: true,
         },
       },
@@ -122,6 +125,7 @@ async function main(): Promise<void> {
           // Nisab reached 11 lunar months ago → demo shows ~1 month to go.
           nisabReachedAt: new Date(Date.now() - 11 * LUNAR_MONTH_DAYS * LUNAR_DAY_MS),
           goldPriceMillimesPerGram: BigInt(240_000),
+          silverPriceMillimesPerGram: BigInt(3_500),
         },
       },
     },
@@ -244,12 +248,16 @@ async function main(): Promise<void> {
   });
 
   console.log('Seeding zakat assets…');
+  // Demo total = cash 19,000 DT + 12g gold × 240 DT/g (= 2,880 DT) = 21,880 DT,
+  // which sits just above the 20,400 DT nisab (85g × 240 DT). The Zakat state
+  // service will keep nisabReachedAt populated and the haul will continue to
+  // count down as designed.
   await prisma.zakatAsset.createMany({
     data: [
       {
         userId: user.id,
         type: 'cash',
-        valueMillimes: BigInt(7_300_000),
+        valueMillimes: BigInt(19_000_000),
         note: 'BIAT + Zitouna combined',
       },
       {
@@ -591,9 +599,26 @@ async function persistInitialHealthSnapshot(userId: string): Promise<void> {
   const total = Math.round(
     (budgetValue * 30 + halalValue * 30 + savingsValue * 25 + zakatValue * 15) / 100,
   );
-  await prisma.healthScoreSnapshot.create({
-    data: {
+  await prisma.healthScoreSnapshot.upsert({
+    where: { userId_monthKey: { userId, monthKey } },
+    create: {
       userId,
+      monthKey,
+      asOf: now,
+      total,
+      budgetDiscipline: budgetValue,
+      halalCompliance: halalValue,
+      savingsRate: savingsValue,
+      zakatReadiness: zakatValue,
+      tip: 'Watch overspending in entertainment; small wins compound.',
+      components: [
+        { key: 'budget_discipline', weight: 30, value: budgetValue, rationale: 'Seed baseline' },
+        { key: 'halal_compliance', weight: 30, value: halalValue, rationale: 'Seed baseline' },
+        { key: 'savings_rate', weight: 25, value: savingsValue, rationale: 'Seed baseline' },
+        { key: 'zakat_readiness', weight: 15, value: zakatValue, rationale: 'Haul ~11 lunar months in.' },
+      ] as unknown as Prisma.InputJsonValue,
+    },
+    update: {
       asOf: now,
       total,
       budgetDiscipline: budgetValue,

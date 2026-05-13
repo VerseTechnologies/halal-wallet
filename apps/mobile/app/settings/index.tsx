@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, Switch } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react-native';
+import { BackChevron } from '@/components/ui/BackChevron';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -17,10 +17,16 @@ export default function SettingsScreen() {
   const { locale, setLocale, arabicNumerals, setArabicNumerals } = useLocale();
   const { signOut } = useAuth();
   const [restarting, setRestarting] = useState(false);
+  const [manualRestart, setManualRestart] = useState(false);
 
   async function changeLanguage(next: AppLocale) {
     const res = await setLocale(next);
-    if (res.needsReload) setRestarting(true);
+    if (!res.needsReload) return;
+    if (res.canAutoReload) {
+      setRestarting(true);
+    } else {
+      setManualRestart(true);
+    }
   }
 
   async function doLogout() {
@@ -39,6 +45,26 @@ export default function SettingsScreen() {
     );
   }
 
+  if (manualRestart) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className="text-slate-800 text-lg font-bold mb-2 text-center">
+            {t('settings.manualRestartTitle')}
+          </Text>
+          <Text className="text-slate-600 text-center mb-6">
+            {t('settings.manualRestartBody')}
+          </Text>
+          <Button
+            label={t('settings.continueWithoutRestart')}
+            variant="ghost"
+            onPress={() => setManualRestart(false)}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen padded={false}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 80 }}>
@@ -47,9 +73,9 @@ export default function SettingsScreen() {
             onPress={() => router.back()}
             className="w-10 h-10 rounded-full bg-white items-center justify-center"
           >
-            <ChevronLeft size={20} color="#334155" />
+            <BackChevron size={20} color="#334155" />
           </Pressable>
-          <Text className="text-xl font-bold text-slate-800 ml-3">{t('settings.title')}</Text>
+          <Text className="text-xl font-bold text-slate-800 ms-3">{t('settings.title')}</Text>
         </View>
 
         <Card className="mb-4">
@@ -79,7 +105,7 @@ export default function SettingsScreen() {
 
         <Card className="mb-4">
           <View className="flex-row items-center justify-between">
-            <Text className="text-slate-800 font-medium flex-1 mr-3">
+            <Text className="text-slate-800 font-medium flex-1 me-3">
               {t('settings.arabicNumerals')}
             </Text>
             <Switch

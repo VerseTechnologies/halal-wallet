@@ -19,9 +19,11 @@ import {
 import { OcrUploader } from '@/components/transactions/ocr-uploader';
 import { useToast } from '@/components/ui/toast';
 import { createTransaction } from '@/lib/api/transactions';
+import { listAccounts } from '@/lib/api/accounts';
 import { ApiError } from '@/lib/api/client';
 import { dtToMillimes } from '@/lib/money';
 import type {
+  Account,
   Category,
   CreateTransactionRequest,
   Receipt as ReceiptT,
@@ -53,6 +55,13 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Anchor the date string "YYYY-MM-DD" at local noon to avoid TZ flips. */
+function dateStringToIsoNoon(date: string): string {
+  const d = new Date(date);
+  d.setUTCHours(12, 0, 0, 0);
+  return d.toISOString();
+}
+
 export default function NewTransactionPage() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -69,7 +78,28 @@ export default function NewTransactionPage() {
   const [type, setType] = React.useState<TransactionType>('spend');
   const [category, setCategory] = React.useState<Category>('other');
   const [receiptId, setReceiptId] = React.useState<string | null>(null);
+  const [accounts, setAccounts] = React.useState<Account[]>([]);
+  const [accountId, setAccountId] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await listAccounts();
+        if (cancelled) return;
+        setAccounts(list);
+        const first = list[0];
+        if (first && !accountId) setAccountId(first.id);
+      } catch {
+        if (!cancelled) setAccounts([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function applyOcr(r: ReceiptT) {
     if (r.ocr) {
@@ -92,9 +122,10 @@ export default function NewTransactionPage() {
         amountMillimes: dtToMillimes(amount),
         type,
         category,
-        date: new Date(date).toISOString(),
+        date: dateStringToIsoNoon(date),
         source: receiptId ? 'ocr' : 'manual',
         receiptId,
+        accountId: accountId ?? null,
       };
       await createTransaction(req);
       toast.add({ title: t('common.saved'), intent: 'success' });
@@ -137,6 +168,28 @@ export default function NewTransactionPage() {
           <Card>
             <CardContent className="p-6">
               <form className="space-y-4" onSubmit={save}>
+                {accounts.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <Label>{t('transactions.account')}</Label>
+                    <Select
+                      value={accountId ?? ''}
+                      onValueChange={(v) => setAccountId(v || null)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {accounts.map((a) => (
+                          <SelectItem key={a.id} value={a.id}>
+                            {a.name}
+                            {a.last4 ? ` · ${a.last4}` : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : null}
+
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="merchant">{t('transactions.merchant')}</Label>
@@ -151,9 +204,8 @@ export default function NewTransactionPage() {
                     <Label htmlFor="amount">{t('transactions.amount')}</Label>
                     <Input
                       id="amount"
-                      type="number"
+                      type="text"
                       inputMode="decimal"
-                      step="0.001"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       required

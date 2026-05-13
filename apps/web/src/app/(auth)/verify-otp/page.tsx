@@ -48,12 +48,22 @@ export default function VerifyOtpPage() {
     }
   }
 
+  function onPaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, LENGTH);
+    if (text.length === LENGTH) {
+      e.preventDefault();
+      const next = text.split('');
+      setDigits(next);
+      inputs.current[LENGTH - 1]?.focus();
+    }
+  }
+
   async function onResend() {
     if (!phone) return;
     try {
       await requestOtp({ phone });
       setSeconds(60);
-      toast.add({ title: 'Code resent', intent: 'success' });
+      toast.add({ title: t('auth.codeResent'), intent: 'success' });
     } catch (err) {
       toast.add({
         title: t('common.error'),
@@ -96,6 +106,7 @@ export default function VerifyOtpPage() {
               value={d}
               onChange={(e) => setDigit(i, e.target.value.replace(/\D/g, ''))}
               onKeyDown={(e) => onKeyDown(i, e)}
+              onPaste={i === 0 ? onPaste : undefined}
               inputMode="numeric"
               maxLength={1}
               className="h-14 w-12 rounded-xl border border-slate-200 bg-white text-center text-xl font-semibold tracking-widest text-slate-900 shadow-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-ring)]"

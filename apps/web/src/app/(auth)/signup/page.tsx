@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
+import { useAuth } from '@/components/providers/auth-provider';
 import { signup } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 
@@ -24,6 +25,7 @@ export default function SignupPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
+  const { setSession } = useAuth();
 
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -47,7 +49,8 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const cleanPhone = normalizeTunisianPhone(phone);
-      await signup({ fullName, email, phone: cleanPhone, password, locale: 'en' });
+      const res = await signup({ fullName, email, phone: cleanPhone, password, locale: 'en' });
+      setSession(res.user, res.profile);
       router.push(`/verify-otp?phone=${encodeURIComponent(cleanPhone)}`);
     } catch (err) {
       toast.add({
@@ -126,7 +129,7 @@ export default function SignupPage() {
                 type="button"
                 onClick={() => setShowPw((v) => !v)}
                 className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:text-slate-700"
-                aria-label="toggle password visibility"
+                aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
               >
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

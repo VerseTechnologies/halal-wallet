@@ -36,6 +36,8 @@ export default function SignupScreen() {
     setSubmitting(true);
     try {
       await signup({ fullName, email, phone, password, locale });
+      // Signup returns tokens already (stored in lib/api/auth), so the user is
+      // authenticated. We still trigger the phone OTP to verify the number.
       try {
         await requestOtp({ phone });
       } catch {

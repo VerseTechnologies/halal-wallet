@@ -2,11 +2,13 @@ import React from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Wallet, ListChecks, Wallet2, Coins, EllipsisVertical } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/lib/auth/context';
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { status } = useAuth();
+  const insets = useSafeAreaInsets();
   if (status === 'unauthenticated') return <Redirect href="/(auth)/login" />;
 
   return (
@@ -18,8 +20,8 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E2E8F0',
-          height: 64,
-          paddingBottom: 10,
+          height: 56 + insets.bottom,
+          paddingBottom: insets.bottom,
           paddingTop: 6,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },

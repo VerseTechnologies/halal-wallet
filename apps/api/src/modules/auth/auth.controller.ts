@@ -1,6 +1,13 @@
-import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  NotFoundException,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
+import { AuthService, type AuthBundle, type IssuedTokens } from './auth.service';
 import { OtpService } from './otp.service';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
@@ -16,15 +23,15 @@ export class AuthController {
   ) {}
 
   @Post('signup')
-  @Throttle({ default: { ttl: 60_000, limit: 5 } })
-  async signup(@Body() dto: SignupDto) {
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async signup(@Body() dto: SignupDto): Promise<AuthBundle> {
     return this.auth.signup(dto);
   }
 
   @Post('login')
   @HttpCode(200)
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  async login(@Body() dto: LoginDto) {
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async login(@Body() dto: LoginDto): Promise<AuthBundle> {
     return this.auth.login(dto);
   }
 
@@ -32,7 +39,7 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(JwtRefreshGuard)
   @Throttle({ default: { ttl: 60_000, limit: 20 } })
-  async refresh(@Body() dto: RefreshTokenDto) {
+  async refresh(@Body() dto: RefreshTokenDto): Promise<IssuedTokens> {
     return this.auth.refresh(dto.refreshToken);
   }
 
@@ -44,7 +51,7 @@ export class AuthController {
 
   @Post('otp/request')
   @HttpCode(202)
-  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async requestOtp(@Body() dto: RequestOtpDto): Promise<{ ok: true }> {
     await this.otp.requestCode(dto.phone);
     return { ok: true };
@@ -52,10 +59,16 @@ export class AuthController {
 
   @Post('otp/verify')
   @HttpCode(200)
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
-  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<{ verified: true; userId: string | null }> {
-    const { userId } = await this.otp.verifyCode(dto.phone, dto.code);
-    await this.auth.markPhoneVerified(dto.phone);
-    return { verified: true, userId };
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<AuthBundle> {
+    await this.otp.verifyCode(dto.phone, dto.code);
+    const bundle = await this.auth.completeOtpVerification(dto.phone);
+    if (!bundle) {
+      throw new NotFoundException({
+        code: 'user_not_found',
+        message: 'No user matches that phone',
+      });
+    }
+    return bundle;
   }
 }

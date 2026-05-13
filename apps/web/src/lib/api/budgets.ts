@@ -10,9 +10,5 @@ export function listBudgets(month?: string): Promise<Budget[]> {
 }
 
 export function upsertBudget(req: UpsertBudgetInput): Promise<Budget> {
-  return api('/budgets', { method: 'POST', body: req });
-}
-
-export function deleteBudget(category: string, month: string): Promise<void> {
-  return api(`/budgets/${category}/${month}`, { method: 'DELETE' });
+  return api('/budgets', { method: 'PUT', body: req });
 }

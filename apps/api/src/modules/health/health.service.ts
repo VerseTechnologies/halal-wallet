@@ -200,10 +200,24 @@ export class HealthScoreService {
     const weakest = [...components].sort((a, b) => a.value - b.value)[0]!;
     const tip = tipFor(weakest.key);
 
-    // Persist snapshot.
-    const snapshot = await this.prisma.healthScoreSnapshot.create({
-      data: {
+    // Persist snapshot — one row per (user, month). The `asOf` timestamp is
+    // refreshed on every call so the UI sees the latest computation time,
+    // but we never grow the snapshot table unbounded.
+    const snapshot = await this.prisma.healthScoreSnapshot.upsert({
+      where: { userId_monthKey: { userId, monthKey } },
+      create: {
         userId,
+        monthKey,
+        asOf: now,
+        total,
+        budgetDiscipline: budgetValue,
+        halalCompliance: halalValue,
+        savingsRate: savingsValue,
+        zakatReadiness: zakatValue,
+        tip,
+        components: components as unknown as Prisma.InputJsonValue,
+      },
+      update: {
         asOf: now,
         total,
         budgetDiscipline: budgetValue,

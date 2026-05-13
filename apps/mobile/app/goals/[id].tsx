@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react-native';
+import { BackChevron } from '@/components/ui/BackChevron';
 import { Screen } from '@/components/ui/Screen';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -11,7 +11,7 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { useToast } from '@/components/ui/Toast';
 import { addContribution, getGoal } from '@/lib/api/goals';
-import { formatDT, parseDtToMillimes } from '@/lib/money';
+import { asMillimesNumber, formatDT, parseDtToMillimes } from '@/lib/money';
 import type { SavingsGoal } from '@zubbi/types';
 
 export default function GoalDetailScreen() {
@@ -67,7 +67,9 @@ export default function GoalDetailScreen() {
     );
   }
 
-  const pct = goal.targetMillimes > 0 ? (goal.currentMillimes / goal.targetMillimes) * 100 : 0;
+  const tgt = asMillimesNumber(goal.targetMillimes);
+  const cur = asMillimesNumber(goal.currentMillimes);
+  const pct = tgt > 0 ? (cur / tgt) * 100 : 0;
 
   return (
     <Screen padded={false}>
@@ -77,9 +79,9 @@ export default function GoalDetailScreen() {
             onPress={() => router.back()}
             className="w-10 h-10 rounded-full bg-white items-center justify-center"
           >
-            <ChevronLeft size={20} color="#334155" />
+            <BackChevron size={20} color="#334155" />
           </Pressable>
-          <Text className="text-xl font-bold text-slate-800 ml-3 flex-1" numberOfLines={1}>
+          <Text className="text-xl font-bold text-slate-800 ms-3 flex-1" numberOfLines={1}>
             {goal.name}
           </Text>
         </View>

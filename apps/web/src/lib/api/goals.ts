@@ -1,4 +1,4 @@
-import type { SavingsGoal } from '@zubbi/types';
+import type { GoalContribution, SavingsGoal } from '@zubbi/types';
 import { CreateGoalRequest } from '@zubbi/types';
 import type { z } from 'zod';
 import { api } from './client';
@@ -29,7 +29,7 @@ export function addContribution(
   goalId: string,
   amountMillimes: number,
   source: 'manual' | 'round_up' | 'rollover' = 'manual',
-): Promise<SavingsGoal> {
+): Promise<GoalContribution> {
   return api(`/goals/${goalId}/contributions`, {
     method: 'POST',
     body: { amountMillimes, source },

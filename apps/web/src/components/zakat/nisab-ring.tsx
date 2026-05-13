@@ -11,19 +11,33 @@ interface Props {
 
 /**
  * Lunar-year (354 days) progress ring. Calm, gold accent.
+ *
+ * Renders as an SVG that fills its parent (via 100% width/height and a
+ * viewBox), so callers can wrap it in a responsive `aspect-square` container.
+ * A pixel `size` prop still works for fixed-size legacy usage.
  */
-export function NisabRing({ haulDays, elapsed, size = 220, thickness = 14 }: Props) {
+export function NisabRing({ haulDays, elapsed, size, thickness = 14 }: Props) {
   const { t } = useTranslation();
-  const r = (size - thickness) / 2;
+  // We use a fixed internal coordinate space and scale via viewBox.
+  const VB = size ?? 220;
+  const r = (VB - thickness) / 2;
   const c = 2 * Math.PI * r;
   const safe = Math.max(0, Math.min(haulDays, elapsed));
   const ratio = haulDays > 0 ? safe / haulDays : 0;
   const dash = ratio * c;
   const left = Math.max(0, haulDays - safe);
 
+  const wrapperStyle = size
+    ? { width: size, height: size }
+    : { width: '100%', height: '100%' };
+
   return (
-    <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div className="relative inline-grid place-items-center" style={wrapperStyle}>
+      <svg
+        viewBox={`0 0 ${VB} ${VB}`}
+        className="-rotate-90 h-full w-full"
+        preserveAspectRatio="xMidYMid meet"
+      >
         <defs>
           <linearGradient id="zakat-grad" x1="0" x2="1" y1="0" y2="1">
             <stop offset="0%" stopColor="#D4A017" />
@@ -31,16 +45,16 @@ export function NisabRing({ haulDays, elapsed, size = 220, thickness = 14 }: Pro
           </linearGradient>
         </defs>
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={VB / 2}
+          cy={VB / 2}
           r={r}
           stroke="rgba(212,160,23,0.15)"
           strokeWidth={thickness}
           fill="none"
         />
         <circle
-          cx={size / 2}
-          cy={size / 2}
+          cx={VB / 2}
+          cy={VB / 2}
           r={r}
           stroke="url(#zakat-grad)"
           strokeWidth={thickness}

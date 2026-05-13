@@ -1,9 +1,9 @@
 /**
  * Camera + image-picker wrapper.
- * Prefers expo-camera (in-app capture). Falls back to expo-image-picker
- * for the iOS simulator, where no real camera is available.
+ * Uses `expo-image-picker` for both camera capture and library import
+ * (the simulator can pick from the library when there's no real camera).
  *
- * Images are compressed via expo-image-manipulator before being returned to
+ * Images are compressed via `expo-image-manipulator` before being returned to
  * the caller so upload payloads stay small.
  */
 
@@ -16,6 +16,17 @@ export interface CapturedImage {
   height: number;
   mimeType: string;
   fileName: string;
+}
+
+/** Distinct error code so callers can show a "Open Settings" CTA. */
+export class PermissionDeniedError extends Error {
+  /** `true` when iOS/Android will no longer prompt the user. */
+  canAskAgain: boolean;
+  constructor(canAskAgain: boolean) {
+    super(canAskAgain ? 'PERMISSION_DENIED' : 'PERMISSION_DENIED_NO_RETRY');
+    this.name = 'PermissionDeniedError';
+    this.canAskAgain = canAskAgain;
+  }
 }
 
 const MAX_WIDTH = 1600;
@@ -38,7 +49,9 @@ async function compress(uri: string): Promise<CapturedImage> {
 
 export async function captureWithCamera(): Promise<CapturedImage | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) return null;
+  if (!perm.granted) {
+    throw new PermissionDeniedError(perm.canAskAgain ?? true);
+  }
   const result = await ImagePicker.launchCameraAsync({
     mediaTypes: ImagePicker.MediaTypeOptions.Images,
     quality: 1,
@@ -51,7 +64,9 @@ export async function captureWithCamera(): Promise<CapturedImage | null> {
 
 export async function pickFromLibrary(): Promise<CapturedImage | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) return null;
+  if (!perm.granted) {
+    throw new PermissionDeniedError(perm.canAskAgain ?? true);
+  }
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ImagePicker.MediaTypeOptions.Images,
     quality: 1,

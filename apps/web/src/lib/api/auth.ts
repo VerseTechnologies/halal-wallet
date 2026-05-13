@@ -15,8 +15,14 @@ export interface AuthResponse {
   tokens: AuthTokens;
 }
 
-export async function signup(req: SignupRequest): Promise<{ phone: string }> {
-  return api('/auth/signup', { method: 'POST', body: req, anonymous: true });
+export async function signup(req: SignupRequest): Promise<AuthResponse> {
+  const res = await api<AuthResponse>('/auth/signup', {
+    method: 'POST',
+    body: req,
+    anonymous: true,
+  });
+  setTokens(res.tokens.accessToken, res.tokens.refreshToken);
+  return res;
 }
 
 export async function login(req: LoginRequest): Promise<AuthResponse> {
@@ -52,5 +58,5 @@ export async function logout(): Promise<void> {
 }
 
 export async function me(): Promise<{ user: User; profile: Profile }> {
-  return api('/auth/me');
+  return api('/me');
 }

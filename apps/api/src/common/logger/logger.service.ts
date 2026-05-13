@@ -16,8 +16,37 @@ const REDACT_KEYS = new Set([
   'accesstoken',
 ]);
 
+/**
+ * Regex patterns used to scrub secrets out of free-form strings (stack traces,
+ * error messages, OVH error bodies). Kept module-level so we don't recompile
+ * them on every call.
+ *
+ *   - `Bearer ey...` — JWT-shaped bearer tokens (OVH AI keys begin with `ey`).
+ *     We also strip non-JWT bearer values to be safe.
+ *   - `OVH_AI_API_KEY=<value>` — env-var-shaped leaks from process.env dumps.
+ */
+const JWT_BEARER_RE = /Bearer\s+ey[A-Za-z0-9._-]+/g;
+const BEARER_RE = /Bearer\s+[A-Za-z0-9._-]+/g;
+const ENV_KEY_RE = /OVH_AI_API_KEY\s*=\s*\S+/g;
+
+/**
+ * Scrub bearer tokens and OVH key env-var pairs from any free-form string
+ * before it is persisted (e.g. into `Receipt.ocrError`) or sent to a log
+ * forwarder. Idempotent.
+ */
+export function sanitizeForPersistence(msg: string): string {
+  if (!msg) return msg;
+  return msg
+    .replace(JWT_BEARER_RE, 'Bearer [REDACTED]')
+    .replace(BEARER_RE, 'Bearer [REDACTED]')
+    .replace(ENV_KEY_RE, 'OVH_AI_API_KEY=[REDACTED]');
+}
+
 export function redact<T>(value: T): T {
   if (value === null || value === undefined) return value;
+  if (typeof value === 'string') {
+    return sanitizeForPersistence(value) as unknown as T;
+  }
   if (typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((v) => redact(v)) as unknown as T;
   const out: Record<string, unknown> = {};
@@ -34,10 +63,20 @@ export function redact<T>(value: T): T {
 @Injectable()
 export class AppLogger extends Logger {
   override debug(message: unknown, ...rest: unknown[]): void {
-    super.debug(typeof message === 'string' ? message : JSON.stringify(redact(message)), ...rest);
+    super.debug(
+      typeof message === 'string'
+        ? sanitizeForPersistence(message)
+        : JSON.stringify(redact(message)),
+      ...rest,
+    );
   }
 
   override log(message: unknown, ...rest: unknown[]): void {
-    super.log(typeof message === 'string' ? message : JSON.stringify(redact(message)), ...rest);
+    super.log(
+      typeof message === 'string'
+        ? sanitizeForPersistence(message)
+        : JSON.stringify(redact(message)),
+      ...rest,
+    );
   }
 }

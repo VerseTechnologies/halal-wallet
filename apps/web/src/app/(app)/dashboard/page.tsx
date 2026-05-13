@@ -58,11 +58,15 @@ export default function DashboardPage() {
     for (const tx of transactions) {
       const d = new Date(tx.date);
       if (d.getMonth() !== m || d.getFullYear() !== y) continue;
-      if (tx.type === 'income') income += Math.abs(tx.amountMillimes);
+      // Defend against API still serializing BigInt as string.
+      const amt = Math.abs(
+        Number(BigInt(tx.amountMillimes as unknown as bigint | number | string)),
+      );
+      if (tx.type === 'income') income += amt;
       else {
-        spend += Math.abs(tx.amountMillimes);
-        halal[tx.halalStatus] += Math.abs(tx.amountMillimes);
-        byCategory[tx.category] = (byCategory[tx.category] ?? 0) + Math.abs(tx.amountMillimes);
+        spend += amt;
+        halal[tx.halalStatus] += amt;
+        byCategory[tx.category] = (byCategory[tx.category] ?? 0) + amt;
       }
     }
     const topCategories: { category: Category | string; amount: number }[] = Object.entries(
@@ -152,7 +156,10 @@ export default function DashboardPage() {
             <CardTitle>{t('dashboard.byCategory')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <BarByCategory data={summary.topCategories.map((c) => ({ category: c.category, amount: c.amount }))} />
+            <BarByCategory
+              data={summary.topCategories.map((c) => ({ category: c.category, amount: c.amount }))}
+              formatter={(c) => t(`categories.${c}` as const)}
+            />
           </CardContent>
         </Card>
       </div>
@@ -202,9 +209,9 @@ function StatCard({
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span className="font-medium uppercase tracking-wide">{label}</span>
           {tone === 'up' ? (
-            <ArrowUpRight className="h-4 w-4 text-emerald-600" />
+            <ArrowUpRight className="h-4 w-4 text-[var(--color-halal-deep)]" />
           ) : (
-            <ArrowDownRight className="h-4 w-4 text-red-600" />
+            <ArrowDownRight className="h-4 w-4 text-[var(--color-haram-deep)]" />
           )}
         </div>
         <div className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{value}</div>

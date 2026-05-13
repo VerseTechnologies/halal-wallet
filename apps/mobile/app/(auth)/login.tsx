@@ -31,9 +31,9 @@ export default function LoginScreen() {
 
     setSubmitting(true);
     try {
-      await login({ identifier, password });
-      await onAuthenticated();
-      router.replace('/(tabs)');
+      const res = await login({ identifier, password });
+      await onAuthenticated({ user: res.user, profile: res.profile });
+      router.replace(res.profile.onboardingComplete ? '/(tabs)' : '/onboarding');
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : err instanceof Error ? err.message : t('common.loginFailed');
@@ -61,7 +61,11 @@ export default function LoginScreen() {
             value={identifier}
             onChangeText={setIdentifier}
             autoCapitalize="none"
-            keyboardType="email-address"
+            autoCorrect={false}
+            autoFocus
+            // The field accepts both email and Tunisian phone, so use the
+            // default keyboard (has `@` and digits) rather than email-only.
+            keyboardType="default"
             error={errors.identifier}
             placeholder="you@halalwallet.tn"
           />

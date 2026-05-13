@@ -57,9 +57,9 @@ export default function VerifyOtpScreen() {
     if (code.length !== LEN || !phone) return;
     setSubmitting(true);
     try {
-      await verifyOtp({ phone, code });
-      await onAuthenticated();
-      router.replace('/(tabs)');
+      const res = await verifyOtp({ phone, code });
+      await onAuthenticated({ user: res.user, profile: res.profile });
+      router.replace(res.profile.onboardingComplete ? '/(tabs)' : '/onboarding');
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Verify failed';
@@ -88,7 +88,7 @@ export default function VerifyOtpScreen() {
           {t('auth.verifySubtitle', { phone })}
         </Text>
 
-        <View className="flex-row justify-between mb-6">
+        <View className="flex-row gap-2 mb-6">
           {Array.from({ length: LEN }).map((_, i) => (
             <TextInput
               key={i}
@@ -100,7 +100,11 @@ export default function VerifyOtpScreen() {
               onKeyPress={(e) => onKey(i, e.nativeEvent.key)}
               keyboardType="number-pad"
               maxLength={1}
-              className="w-12 h-14 bg-white border border-slate-200 rounded-2xl text-center text-2xl font-bold text-slate-800"
+              textAlign="center"
+              // OTP digit fill direction stays LTR by convention, even in
+              // Arabic. `style.writingDirection: 'ltr'` is not a typed RN
+              // ViewStyle property; force textAlign + LTR strong-mark instead.
+              className="flex-1 h-14 bg-white border border-slate-200 rounded-2xl text-2xl font-bold text-slate-800"
             />
           ))}
         </View>

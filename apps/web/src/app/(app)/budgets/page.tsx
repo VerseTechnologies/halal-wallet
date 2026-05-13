@@ -3,6 +3,9 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
+import moment from 'moment';
+import 'moment/locale/fr';
+import 'moment/locale/ar';
 import type { Budget, Category } from '@zubbi/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -89,8 +92,8 @@ export default function BudgetsPage() {
 
   const total = items.reduce(
     (acc, b) => {
-      acc.spent += b.spentMillimes;
-      acc.limit += b.limitMillimes;
+      acc.spent += Number(BigInt(b.spentMillimes as unknown as bigint | number | string));
+      acc.limit += Number(BigInt(b.limitMillimes as unknown as bigint | number | string));
       return acc;
     },
     { spent: 0, limit: 0 },
@@ -128,7 +131,9 @@ export default function BudgetsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
             {t('budgets.title')}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">{month}</p>
+          <p className="mt-1 text-sm text-slate-500">
+            {moment(month, 'YYYY-MM').locale(locale).format('MMMM YYYY')}
+          </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -161,8 +166,8 @@ export default function BudgetsPage() {
               <div className="space-y-1.5">
                 <Label>{t('budgets.limit')} (DT)</Label>
                 <Input
-                  type="number"
-                  step="0.001"
+                  type="text"
+                  inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
