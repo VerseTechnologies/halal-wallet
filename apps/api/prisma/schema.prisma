@@ -1,0 +1,267 @@
+// Halal Wallet — Postgres schema.
+// Money is INTEGER millimes (1 DT = 1000 millimes). Never floats.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Auth + User
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  email          String   @unique
+  phone          String   @unique
+  passwordHash   String
+  emailVerified  Boolean  @default(false)
+  phoneVerified  Boolean  @default(false)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  profile         Profile?
+  accounts        Account[]
+  transactions    Transaction[]
+  budgets         Budget[]
+  savingsGoals    SavingsGoal[]
+  contributions   GoalContribution[]
+  zakatAssets     ZakatAsset[]
+  zakatPayments   ZakatPayment[]
+  zakatState      ZakatState?
+  receipts        Receipt[]
+  refreshTokens   RefreshToken[]
+  otpChallenges   OtpChallenge[]
+  healthScores    HealthScoreSnapshot[]
+
+  @@index([createdAt])
+}
+
+model Profile {
+  userId                   String   @id @db.Uuid
+  fullName                 String
+  locale                   String   @default("en")
+  classificationStrictness String   @default("balanced")
+  monthlyIncomeRange       String   @default("unspecified")
+  employmentType           String   @default("unspecified")
+  ageRange                 String   @default("unspecified")
+  goals                    String[]
+  roundUpEnabled           Boolean  @default(false)
+  defaultRoundUpGoalId     String?  @db.Uuid
+  onboardingComplete       Boolean  @default(false)
+  updatedAt                DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OtpChallenge {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  target    String   // phone number
+  codeHash  String
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  expiresAt DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([target, expiresAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Accounts + transactions
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Account {
+  id                       String   @id @default(uuid()) @db.Uuid
+  userId                   String   @db.Uuid
+  name                     String
+  source                   String   // manual | ocr | bank_link
+  bankName                 String?
+  last4                    String?
+  currency                 String   @default("TND")
+  openingBalanceMillimes   BigInt   @default(0)
+  currentBalanceMillimes   BigInt   @default(0)
+  createdAt                DateTime @default(now()) @db.Timestamptz(6)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId])
+}
+
+model Transaction {
+  id                       String   @id @default(uuid()) @db.Uuid
+  userId                   String   @db.Uuid
+  accountId                String?  @db.Uuid
+  date                     DateTime @db.Timestamptz(6)
+  merchant                 String
+  description              String   @default("")
+  amountMillimes           BigInt   // negative for spend, positive for income — see `type`
+  type                     String   // spend | income
+  category                 String   @default("other")
+  halalStatus              String   // halal | haram | doubtful
+  halalReason              String   @default("")
+  halalRuleId              String   @default("")
+  classificationOverridden Boolean  @default(false)
+  source                   String   @default("manual") // manual | ocr | bank_link | seed
+  receiptId                String?  @db.Uuid
+  notes                    String?
+  createdAt                DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                DateTime @updatedAt @db.Timestamptz(6)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  receipt Receipt? @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date(sort: Desc)])
+  @@index([userId, halalStatus])
+  @@index([userId, category, date])
+  @@index([accountId])
+}
+
+model Receipt {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  storagePath   String
+  publicUrl     String?
+  mimeType      String
+  sizeBytes     Int
+  ocrStatus     String   @default("pending") // pending | processing | done | failed
+  ocrJson       Json?
+  ocrError      String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(6)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([userId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Budgets
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Budget {
+  userId          String  @db.Uuid
+  category        String
+  month           String  // YYYY-MM
+  limitMillimes   BigInt
+  rolloverEnabled Boolean @default(false)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, category, month])
+  @@index([userId, month])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Savings goals
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SavingsGoal {
+  id                          String   @id @default(uuid()) @db.Uuid
+  userId                      String   @db.Uuid
+  name                        String
+  template                    String   @default("custom") // apartment | wedding | hajj_umrah | emergency | education | custom
+  targetMillimes              BigInt
+  currentMillimes             BigInt   @default(0)
+  targetDate                  DateTime? @db.Timestamptz(6)
+  monthlyContributionMillimes BigInt   @default(0)
+  isDefaultRoundUp            Boolean  @default(false)
+  createdAt                   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                   DateTime @updatedAt @db.Timestamptz(6)
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+
+  @@index([userId])
+}
+
+model GoalContribution {
+  id             String   @id @default(uuid()) @db.Uuid
+  goalId         String   @db.Uuid
+  userId         String   @db.Uuid
+  amountMillimes BigInt
+  source         String   @default("manual") // manual | round_up | rollover
+  transactionId  String?  @db.Uuid
+  date           DateTime @default(now()) @db.Timestamptz(6)
+
+  goal SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, date])
+  @@index([userId, date])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Zakat
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ZakatAsset {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  type           String   // cash | gold_grams | silver_grams | inventory | receivables | deductible
+  valueMillimes  BigInt   @default(0)
+  units          Float?
+  note           String?
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, type])
+}
+
+model ZakatState {
+  userId                       String    @id @db.Uuid
+  nisabReachedAt               DateTime? @db.Timestamptz(6)
+  goldPriceMillimesPerGram     BigInt    @default(240000) // 240 DT/gram fallback
+  haulDays                     Int       @default(354)
+  updatedAt                    DateTime  @updatedAt @db.Timestamptz(6)
+  user                         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ZakatPayment {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  amountMillimes BigInt
+  paidAt         DateTime @default(now()) @db.Timestamptz(6)
+  recipientNote  String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, paidAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Health Score (snapshot history)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model HealthScoreSnapshot {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @db.Uuid
+  asOf                 DateTime @db.Timestamptz(6)
+  total                Int
+  budgetDiscipline     Int
+  halalCompliance      Int
+  savingsRate          Int
+  zakatReadiness       Int
+  tip                  String
+  components           Json
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, asOf(sort: Desc)])
+}
