@@ -1,0 +1,31 @@
+{
+  "name": "zubbi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Halal Wallet — Sharia-compliant personal finance for Tunisian young workers",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.10.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel --filter './apps/*' dev",
+    "dev:api": "pnpm --filter @zubbi/api dev",
+    "dev:web": "pnpm --filter @zubbi/web dev",
+    "dev:mobile": "pnpm --filter @zubbi/mobile start",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @zubbi/api prisma migrate dev",
+    "db:seed": "pnpm --filter @zubbi/api db:seed",
+    "db:studio": "pnpm --filter @zubbi/api prisma studio",
+    "db:reset": "pnpm --filter @zubbi/api prisma migrate reset --force"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}

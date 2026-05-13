@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: zubbi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zubbi
+      POSTGRES_PASSWORD: zubbi
+      POSTGRES_DB: zubbi
+    ports:
+      - "5432:5432"
+    volumes:
+      - zubbi-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zubbi -d zubbi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  zubbi-pg-data:
