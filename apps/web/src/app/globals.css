@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+@theme {
+  --font-sans: var(--font-inter), 'Inter', system-ui, sans-serif;
+  --font-arabic: var(--font-cairo), 'Cairo', system-ui, sans-serif;
+
+  --color-primary: #0f766e;
+  --color-primary-foreground: #f8fafc;
+  --color-primary-soft: #ccfbf1;
+  --color-primary-deep: #115e59;
+
+  --color-accent: #d4a017;
+  --color-accent-foreground: #1f2937;
+  --color-accent-soft: #fef3c7;
+
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-input: #e2e8f0;
+  --color-ring: #0f766e;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #f8fafc;
+
+  --color-halal: #15803d;
+  --color-halal-soft: #dcfce7;
+  --color-haram: #b91c1c;
+  --color-haram-soft: #fee2e2;
+  --color-doubtful: #b45309;
+  --color-doubtful-soft: #fef3c7;
+
+  --radius: 1rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+}
+
+/* ----- base ----- */
+
+* {
+  border-color: var(--color-border);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: #f8fafc;
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang='ar'],
+html[dir='rtl'] {
+  font-family: var(--font-arabic);
+}
+
+/* Recharts is RTL-blind — every chart goes inside .chart-ltr */
+.chart-ltr {
+  direction: ltr !important;
+  unicode-bidi: embed;
+}
+
+/* Headings */
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.01em;
+}
+
+/* Focus ring (a11y) */
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+  background-clip: padding-box;
+}
+
+/* ----- utilities ----- */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .glass {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+  }
+  .surface-card {
+    background-color: var(--color-card);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--color-border);
+  }
+}

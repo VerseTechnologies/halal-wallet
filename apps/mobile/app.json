@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Halal Wallet",
+    "slug": "zubbi-mobile",
+    "scheme": "zubbi",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F766E"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.zubbi.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Halal Wallet uses the camera to scan your receipts.",
+        "NSPhotoLibraryUsageDescription": "Halal Wallet needs access to your photos to import receipts."
+      }
+    },
+    "android": {
+      "package": "com.zubbi.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0F766E"
+      },
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Halal Wallet uses the camera to scan your receipts."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Halal Wallet needs access to your photos to import receipts."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}

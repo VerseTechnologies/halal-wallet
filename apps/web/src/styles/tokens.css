@@ -1,0 +1,91 @@
+/**
+ * Halal Wallet Design Tokens
+ * Brand palette:
+ *   - Deep teal  #0F766E  (primary, trust, finance)
+ *   - Warm gold  #D4A017  (accent, sacred numbers, Zakat)
+ *   - Slate      #334155  (body text)
+ *   - Off-white  #F8FAFC  (background)
+ *
+ * Typography:
+ *   - Inter for Latin
+ *   - Cairo for Arabic
+ *
+ * These tokens drive Tailwind v4 via @theme in globals.css.
+ */
+
+:root {
+  /* Brand */
+  --color-primary: #0f766e;
+  --color-primary-foreground: #f8fafc;
+  --color-primary-soft: #ccfbf1;
+  --color-primary-deep: #115e59;
+
+  --color-accent: #d4a017;
+  --color-accent-foreground: #1f2937;
+  --color-accent-soft: #fef3c7;
+  --color-accent-deep: #a8810f;
+
+  --color-slate: #334155;
+  --color-offwhite: #f8fafc;
+
+  /* Semantic surfaces */
+  --color-background: 0 0% 100%;
+  --color-foreground: 222 47% 11%;
+  --color-card: 0 0% 100%;
+  --color-card-foreground: 222 47% 11%;
+  --color-popover: 0 0% 100%;
+  --color-popover-foreground: 222 47% 11%;
+  --color-muted: 210 40% 96%;
+  --color-muted-foreground: 215 16% 47%;
+  --color-border: 214 32% 91%;
+  --color-input: 214 32% 91%;
+  --color-ring: 173 80% 26%; /* primary teal */
+
+  /* Status (halal classification) */
+  --color-halal: #15803d; /* green-700 */
+  --color-halal-soft: #dcfce7;
+  --color-haram: #b91c1c; /* red-700 */
+  --color-haram-soft: #fee2e2;
+  --color-doubtful: #b45309; /* amber-700 */
+  --color-doubtful-soft: #fef3c7;
+
+  /* Destructive (generic) */
+  --color-destructive: 0 84% 60%;
+  --color-destructive-foreground: 210 40% 98%;
+
+  /* Radii */
+  --radius: 1rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+
+  /* Shadow scale (soft, fintech-calm) */
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.dark {
+  --color-background: 222 47% 8%;
+  --color-foreground: 210 40% 98%;
+  --color-card: 222 47% 11%;
+  --color-card-foreground: 210 40% 98%;
+  --color-popover: 222 47% 11%;
+  --color-popover-foreground: 210 40% 98%;
+  --color-muted: 217 33% 17%;
+  --color-muted-foreground: 215 20% 65%;
+  --color-border: 217 33% 20%;
+  --color-input: 217 33% 20%;
+  --color-ring: 173 70% 40%;
+
+  --color-primary: #14b8a6;
+  --color-primary-foreground: #022c22;
+  --color-primary-soft: #115e59;
+  --color-primary-deep: #134e4a;
+
+  --color-accent: #e6b934;
+  --color-accent-foreground: #1f2937;
+  --color-accent-soft: #4a3c14;
+  --color-accent-deep: #d4a017;
+}

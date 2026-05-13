@@ -13,6 +13,10 @@ A Sharia-compliant personal finance app for Tunisian young workers. Web + mobile
 - **Storage:** abstract `StorageService` interface. Dev driver = local filesystem under `./storage`. Production driver = S3-compatible (OVH Object Storage). Receipt files are stored by the API, paths only stored in DB.
 - **i18n:** all UI strings go through `t()`. Three languages: en, fr, ar. Arabic must render RTL.
 
+### React version policy
+
+`apps/web` uses React 19 (Next.js 15+). `apps/mobile` uses React 18.3.1 (Expo SDK 53 requirement). Root `package.json` `pnpm.peerDependencyRules.allowedVersions` is set so packages depending on React 18.3.1 don't warn against the workspace's React 19.
+
 ## Conventions
 
 - **DTOs:** every API request/response is validated via `class-validator` on the Nest side and via the matching Zod schema in `@zubbi/types` on the client side. Keep the two in sync — Zod is the canonical contract, class-validator mirrors it.

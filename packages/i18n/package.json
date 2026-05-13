@@ -1,0 +1,20 @@
+{
+  "name": "@zubbi/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./locales/*": "./src/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "check:parity": "node scripts/check-parity.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

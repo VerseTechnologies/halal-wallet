@@ -1,0 +1,132 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Screen } from '@/components/ui/Screen';
+import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/Toast';
+import { requestOtp, verifyOtp } from '@/lib/api/auth';
+import { useAuth } from '@/lib/auth/context';
+import { ApiError } from '@/lib/api/client';
+
+const LEN = 6;
+
+export default function VerifyOtpScreen() {
+  const { t } = useTranslation();
+  const params = useLocalSearchParams<{ phone?: string }>();
+  const phone = params.phone ?? '';
+  const router = useRouter();
+  const toast = useToast();
+  const { onAuthenticated } = useAuth();
+
+  const [digits, setDigits] = useState<string[]>(Array(LEN).fill(''));
+  const [submitting, setSubmitting] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const inputs = useRef<Array<TextInput | null>>([]);
+
+  useEffect(() => {
+    inputs.current[0]?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const id = setInterval(() => setSecondsLeft((n) => n - 1), 1000);
+    return () => clearInterval(id);
+  }, [secondsLeft]);
+
+  function setDigit(i: number, v: string) {
+    const cleaned = v.replace(/\D/g, '').slice(0, 1);
+    const next = [...digits];
+    next[i] = cleaned;
+    setDigits(next);
+    if (cleaned && i < LEN - 1) {
+      inputs.current[i + 1]?.focus();
+    }
+    if (next.every((d) => d !== '')) {
+      submit(next.join(''));
+    }
+  }
+
+  function onKey(i: number, key: string) {
+    if (key === 'Backspace' && !digits[i] && i > 0) {
+      inputs.current[i - 1]?.focus();
+    }
+  }
+
+  async function submit(code: string) {
+    if (code.length !== LEN || !phone) return;
+    setSubmitting(true);
+    try {
+      await verifyOtp({ phone, code });
+      await onAuthenticated();
+      router.replace('/(tabs)');
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Verify failed';
+      toast.show('error', message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function resend() {
+    if (secondsLeft > 0 || !phone) return;
+    try {
+      await requestOtp({ phone });
+      toast.show('success', t('common.success'));
+      setSecondsLeft(60);
+    } catch (err) {
+      toast.show('error', err instanceof Error ? err.message : t('common.errorTitle'));
+    }
+  }
+
+  return (
+    <Screen scrollable keyboard>
+      <View className="pt-6">
+        <Text className="text-3xl font-bold text-slate-800 mb-1">{t('auth.verifyTitle')}</Text>
+        <Text className="text-slate-500 mb-8">
+          {t('auth.verifySubtitle', { phone })}
+        </Text>
+
+        <View className="flex-row justify-between mb-6">
+          {Array.from({ length: LEN }).map((_, i) => (
+            <TextInput
+              key={i}
+              ref={(r) => {
+                inputs.current[i] = r;
+              }}
+              value={digits[i]}
+              onChangeText={(v) => setDigit(i, v)}
+              onKeyPress={(e) => onKey(i, e.nativeEvent.key)}
+              keyboardType="number-pad"
+              maxLength={1}
+              className="w-12 h-14 bg-white border border-slate-200 rounded-2xl text-center text-2xl font-bold text-slate-800"
+            />
+          ))}
+        </View>
+
+        <Button
+          label={t('auth.verify')}
+          fullWidth
+          size="lg"
+          loading={submitting}
+          onPress={() => submit(digits.join(''))}
+        />
+
+        <View className="items-center mt-6">
+          <Pressable onPress={resend} disabled={secondsLeft > 0}>
+            <Text
+              className={
+                secondsLeft > 0 ? 'text-slate-400' : 'text-primary-700 font-semibold'
+              }
+            >
+              {secondsLeft > 0
+                ? t('auth.resendIn', { seconds: secondsLeft })
+                : t('auth.resend')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </Screen>
+  );
+}
