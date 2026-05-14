@@ -51,6 +51,7 @@
   "devDependencies": {
     "@types/moment-hijri": "^2.1.0",
     "@types/react": "~19.0.10",
+    "babel-preset-expo": "^55.0.21",
     "typescript": "^5.7.2"
   }
 }

@@ -11,7 +11,8 @@ export async function getZakatState(): Promise<ZakatState> {
 }
 
 export async function listAssets(): Promise<ZakatAsset[]> {
-  return apiFetch<ZakatAsset[]>('/zakat/assets');
+  const res = await apiFetch<{ assets: ZakatAsset[] } | ZakatAsset[]>('/zakat/assets');
+  return Array.isArray(res) ? res : res.assets;
 }
 
 /** Upsert an asset by `type`. Uses PUT to match the API. */

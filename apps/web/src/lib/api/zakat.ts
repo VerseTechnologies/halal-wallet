@@ -10,8 +10,9 @@ export function getZakatState(): Promise<ZakatState> {
   return api('/zakat/state');
 }
 
-export function listAssets(): Promise<ZakatAsset[]> {
-  return api('/zakat/assets');
+export async function listAssets(): Promise<ZakatAsset[]> {
+  const res = await api<{ assets: ZakatAsset[] } | ZakatAsset[]>('/zakat/assets');
+  return Array.isArray(res) ? res : res.assets;
 }
 
 export function upsertAsset(req: UpsertZakatAssetInput): Promise<ZakatAsset> {
