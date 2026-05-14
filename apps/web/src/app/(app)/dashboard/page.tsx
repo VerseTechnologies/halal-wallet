@@ -174,9 +174,7 @@ export default function DashboardPage() {
             <div className="text-sm font-semibold text-slate-900">{t('dashboard.tip')}</div>
             <p className="mt-1 text-sm text-slate-700">
               {score?.tip ??
-                (loading
-                  ? t('common.loading')
-                  : "You'll owe Zakat in roughly 30 days — start setting aside 2.5% of your zakatable wealth.")}
+                (loading ? t('common.loading') : t('dashboard.zakatTipFallback'))}
             </p>
           </div>
         </CardContent>

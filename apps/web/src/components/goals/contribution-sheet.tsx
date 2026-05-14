@@ -34,11 +34,18 @@ export function ContributionSheet({
       setOpen(false);
       onAdded?.();
     } catch (err) {
-      toast.add({
-        title: t('common.error'),
-        description: err instanceof ApiError ? err.message : undefined,
-        intent: 'error',
-      });
+      if (err instanceof ApiError && err.code === 'goal_overflow') {
+        toast.add({
+          title: t('goals.overflowToast'),
+          intent: 'warning',
+        });
+      } else {
+        toast.add({
+          title: t('common.error'),
+          description: err instanceof ApiError ? err.message : undefined,
+          intent: 'error',
+        });
+      }
     } finally {
       setSaving(false);
     }

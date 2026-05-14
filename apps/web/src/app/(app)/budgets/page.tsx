@@ -72,6 +72,7 @@ export default function BudgetsPage() {
   const [open, setOpen] = React.useState(false);
   const [category, setCategory] = React.useState<Category>('groceries');
   const [amount, setAmount] = React.useState('');
+  const [rolloverEnabled, setRolloverEnabled] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
   async function load() {
@@ -90,6 +91,18 @@ export default function BudgetsPage() {
     void load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sync form to the existing budget (if any) when the category changes —
+  // so the dialog acts as a single Add/Edit form.
+  React.useEffect(() => {
+    const existing = items.find((b) => b.category === category);
+    if (existing) {
+      setAmount((Number(BigInt(existing.limitMillimes as unknown as bigint | number | string)) / 1000).toString());
+      setRolloverEnabled(Boolean(existing.rolloverEnabled));
+    } else {
+      setRolloverEnabled(false);
+    }
+  }, [category, items]);
+
   const total = items.reduce(
     (acc, b) => {
       acc.spent += Number(BigInt(b.spentMillimes as unknown as bigint | number | string));
@@ -103,15 +116,35 @@ export default function BudgetsPage() {
   async function submit() {
     setSaving(true);
     try {
+      const newLimit = dtToMillimes(amount);
+      const previous = items.find((b) => b.category === category);
+      const prevLimit = previous
+        ? Number(BigInt(previous.limitMillimes as unknown as bigint | number | string))
+        : 0;
+      const spent = previous
+        ? Number(BigInt(previous.spentMillimes as unknown as bigint | number | string))
+        : 0;
+      const prevPct = prevLimit > 0 ? (spent / prevLimit) * 100 : 0;
+      const newPct = newLimit > 0 ? (spent / newLimit) * 100 : 0;
+      const crossed80 = prevPct < 80 && newPct >= 80;
+
       await upsertBudget({
         category,
         month,
-        limitMillimes: dtToMillimes(amount),
-        rolloverEnabled: false,
+        limitMillimes: newLimit,
+        rolloverEnabled,
       });
       toast.add({ title: t('common.saved'), intent: 'success' });
+      if (crossed80) {
+        toast.add({
+          title: t('budgets.crossed80Title'),
+          description: t('budgets.crossed80Desc'),
+          intent: 'warning',
+        });
+      }
       setOpen(false);
       setAmount('');
+      setRolloverEnabled(false);
       await load();
     } catch (err) {
       toast.add({
@@ -173,6 +206,32 @@ export default function BudgetsPage() {
                   required
                   dir="ltr"
                 />
+              </div>
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-slate-900">{t('budgets.rollover')}</div>
+                  <p className="mt-0.5 text-xs text-slate-500">{t('budgets.rolloverDesc')}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={rolloverEnabled}
+                  aria-label={t('budgets.rollover')}
+                  onClick={() => setRolloverEnabled((v) => !v)}
+                  className={
+                    rolloverEnabled
+                      ? 'relative inline-flex h-6 w-11 items-center rounded-full bg-[var(--color-primary)] transition-colors'
+                      : 'relative inline-flex h-6 w-11 items-center rounded-full bg-slate-300 transition-colors'
+                  }
+                >
+                  <span
+                    className={
+                      rolloverEnabled
+                        ? 'inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow transition-transform rtl:-translate-x-5'
+                        : 'inline-block h-5 w-5 translate-x-1 rounded-full bg-white shadow transition-transform rtl:-translate-x-1'
+                    }
+                  />
+                </button>
               </div>
             </div>
             <DialogFooter>

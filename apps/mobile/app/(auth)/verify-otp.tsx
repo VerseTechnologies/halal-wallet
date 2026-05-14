@@ -35,11 +35,37 @@ export default function VerifyOtpScreen() {
   }, [secondsLeft]);
 
   function setDigit(i: number, v: string) {
-    const cleaned = v.replace(/\D/g, '').slice(0, 1);
+    const cleaned = v.replace(/\D/g, '');
+
+    // Paste / iOS SMS autofill path: 6+ digits arrive at once. Distribute
+    // across all inputs starting at slot 0, focus the last input, and submit.
+    if (cleaned.length >= LEN) {
+      const next = cleaned.slice(0, LEN).split('');
+      setDigits(next);
+      inputs.current[LEN - 1]?.focus();
+      submit(next.join(''));
+      return;
+    }
+
+    // Multi-digit paste at a non-first slot: fill from `i` onward.
+    if (cleaned.length > 1) {
+      const next = [...digits];
+      for (let k = 0; k < cleaned.length && i + k < LEN; k++) {
+        next[i + k] = cleaned[k] ?? '';
+      }
+      setDigits(next);
+      const focusIdx = Math.min(LEN - 1, i + cleaned.length);
+      inputs.current[focusIdx]?.focus();
+      if (next.every((d) => d !== '')) submit(next.join(''));
+      return;
+    }
+
+    // Single-digit (typing) path — keep existing auto-advance.
+    const single = cleaned.slice(-1);
     const next = [...digits];
-    next[i] = cleaned;
+    next[i] = single;
     setDigits(next);
-    if (cleaned && i < LEN - 1) {
+    if (single && i < LEN - 1) {
       inputs.current[i + 1]?.focus();
     }
     if (next.every((d) => d !== '')) {
@@ -99,7 +125,12 @@ export default function VerifyOtpScreen() {
               onChangeText={(v) => setDigit(i, v)}
               onKeyPress={(e) => onKey(i, e.nativeEvent.key)}
               keyboardType="number-pad"
-              maxLength={1}
+              // First input accepts the entire 6-digit paste / SMS autofill;
+              // remaining inputs cap to a single digit (typing path).
+              maxLength={i === 0 ? LEN : 1}
+              textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+              autoComplete={i === 0 ? 'sms-otp' : 'off'}
+              importantForAutofill={i === 0 ? 'yes' : 'no'}
               textAlign="center"
               // OTP digit fill direction stays LTR by convention, even in
               // Arabic. `style.writingDirection: 'ltr'` is not a typed RN

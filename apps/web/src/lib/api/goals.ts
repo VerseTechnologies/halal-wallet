@@ -35,3 +35,11 @@ export function addContribution(
     body: { amountMillimes, source },
   });
 }
+
+export function listContributions(goalId: string): Promise<GoalContribution[]> {
+  return api(`/goals/${goalId}/contributions`);
+}
+
+export function deleteContribution(goalId: string, contributionId: string): Promise<void> {
+  return api(`/goals/${goalId}/contributions/${contributionId}`, { method: 'DELETE' });
+}

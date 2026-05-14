@@ -85,6 +85,25 @@ export const en = {
       ocr: 'Receipt OCR — no typing',
       trilingual: 'Trilingual — EN / FR / AR',
     },
+    preview: {
+      status: {
+        halal: 'Halal',
+        haram: 'Haram',
+        doubtful: 'Doubtful',
+      },
+      merchants: {
+        carrefour: 'Carrefour',
+        interestFee: 'Interest fee',
+        steg: 'STEG',
+        restaurantSidi: 'Restaurant Sidi',
+      },
+      amounts: {
+        carrefour: '-46,200 DT',
+        interestFee: '-4,000 DT',
+        steg: '-78,500 DT',
+        restaurantSidi: '-22,000 DT',
+      },
+    },
   },
   auth: {
     login: 'Welcome back',
@@ -170,6 +189,8 @@ export const en = {
     quickActions: 'Quick actions',
     addTx: 'Add a transaction',
     scanReceipt: 'Scan a receipt',
+    zakatTipFallback:
+      "You'll owe Zakat in roughly 30 days — start setting aside 2.5% of your zakatable wealth.",
   },
   transactions: {
     title: 'Transactions',
@@ -216,9 +237,14 @@ export const en = {
     limit: 'Monthly limit',
     spent: 'Spent',
     rollover: 'Roll unused into savings',
+    rolloverDesc: 'Move any leftover budget into your savings goals at month-end.',
+    rollsOver: 'rolls over',
     used: 'used',
     suggested: 'Use suggested budgets',
     overspent: 'Over budget',
+    alert80: '80% used',
+    crossed80Title: '80% threshold reached',
+    crossed80Desc: 'Your new limit puts this budget at 80% or more of its cap.',
     total: 'Total',
     empty: 'No budgets yet. Click {{add}}.',
   },
@@ -260,6 +286,16 @@ export const en = {
     empty: 'No goals yet. Click {{add}}.',
     notFound: 'Goal not found.',
     percentComplete: '{{pct}}% complete',
+    reached: 'Reached',
+    overflowToast: 'This would push you past your target. Edit the target or contribute less.',
+    contributions: 'Contributions',
+    contributionsEmpty: 'No contributions yet.',
+    deleteContributionConfirm: 'Delete this contribution?',
+    contributionSource: {
+      manual: 'Manual',
+      round_up: 'Round-up',
+      rollover: 'Rollover',
+    },
     notice:
       'Halal Wallet recommends Sharia-compliant savings products from Zitouna Bank or Al Baraka Bank. We never recommend interest-bearing accounts.',
     templates: {
@@ -275,8 +311,10 @@ export const en = {
     title: 'Settings',
     language: 'Language',
     arabicNumerals: 'Use Arabic-Indic numerals (٠-٩)',
-    roundUp: 'Round-up savings',
+    roundUp: 'Linked goal',
+    roundUpEnabled: 'Round-up savings',
     roundUpDesc: 'Round every spend up to the nearest dinar and add the difference to a goal.',
+    roundUpLinkedGoalDesc: 'Where each round-up contribution lands.',
     defaultGoal: 'Default goal',
     reclassifyAll: 'Re-classify all transactions',
     reclassifyAllDesc:
@@ -396,6 +434,25 @@ export const fr: typeof en = {
       ocr: 'OCR des reçus — sans saisie',
       trilingual: 'Trilingue — EN / FR / AR',
     },
+    preview: {
+      status: {
+        halal: 'Halal',
+        haram: 'Haram',
+        doubtful: 'Douteux',
+      },
+      merchants: {
+        carrefour: 'Carrefour',
+        interestFee: 'Frais d’intérêts',
+        steg: 'STEG',
+        restaurantSidi: 'Restaurant Sidi',
+      },
+      amounts: {
+        carrefour: '-46,200 DT',
+        interestFee: '-4,000 DT',
+        steg: '-78,500 DT',
+        restaurantSidi: '-22,000 DT',
+      },
+    },
   },
   auth: {
     login: 'Heureux de vous revoir',
@@ -482,6 +539,8 @@ export const fr: typeof en = {
     quickActions: 'Actions rapides',
     addTx: 'Ajouter une transaction',
     scanReceipt: 'Scanner un reçu',
+    zakatTipFallback:
+      'Votre Zakat sera due dans environ 30 jours — commencez à mettre de côté 2,5 % de votre patrimoine zakatable.',
   },
   transactions: {
     title: 'Transactions',
@@ -528,9 +587,14 @@ export const fr: typeof en = {
     limit: 'Limite mensuelle',
     spent: 'Dépensé',
     rollover: "Reporter l'inutilisé en épargne",
+    rolloverDesc: "Transférer tout reste de budget vers vos objectifs d'épargne en fin de mois.",
+    rollsOver: 'reporté',
     used: 'utilisé',
     suggested: 'Utiliser les budgets suggérés',
     overspent: 'Dépassement',
+    alert80: '80 % utilisé',
+    crossed80Title: 'Seuil de 80 % atteint',
+    crossed80Desc: 'Votre nouvelle limite place ce budget à 80 % ou plus de son plafond.',
     total: 'Total',
     empty: 'Aucun budget pour le moment. Cliquez sur {{add}}.',
   },
@@ -572,6 +636,16 @@ export const fr: typeof en = {
     empty: 'Aucun objectif pour le moment. Cliquez sur {{add}}.',
     notFound: 'Objectif introuvable.',
     percentComplete: '{{pct}}% atteint',
+    reached: 'Atteint',
+    overflowToast: 'Cela dépasserait votre cible. Modifiez la cible ou réduisez la contribution.',
+    contributions: 'Contributions',
+    contributionsEmpty: 'Aucune contribution pour le moment.',
+    deleteContributionConfirm: 'Supprimer cette contribution ?',
+    contributionSource: {
+      manual: 'Manuelle',
+      round_up: 'Arrondi',
+      rollover: 'Report',
+    },
     notice:
       'Halal Wallet recommande les produits d’épargne conformes de Zitouna Bank ou Al Baraka Bank. Nous ne recommandons jamais de comptes à intérêts.',
     templates: {
@@ -587,8 +661,10 @@ export const fr: typeof en = {
     title: 'Paramètres',
     language: 'Langue',
     arabicNumerals: 'Utiliser les chiffres arabo-indiens (٠-٩)',
-    roundUp: 'Arrondi épargne',
+    roundUp: 'Objectif lié',
+    roundUpEnabled: 'Arrondi épargne',
     roundUpDesc: 'Arrondit chaque dépense au dinar supérieur et envoie la différence dans un objectif.',
+    roundUpLinkedGoalDesc: 'Où chaque contribution d’arrondi sera versée.',
     defaultGoal: 'Objectif par défaut',
     reclassifyAll: 'Re-classer toutes les transactions',
     reclassifyAllDesc:
@@ -708,6 +784,25 @@ export const ar: typeof en = {
       ocr: 'مسح الإيصالات — بدون كتابة',
       trilingual: 'ثلاثي اللغات — EN / FR / AR',
     },
+    preview: {
+      status: {
+        halal: 'حلال',
+        haram: 'حرام',
+        doubtful: 'مشكوك',
+      },
+      merchants: {
+        carrefour: 'كارفور',
+        interestFee: 'رسوم فوائد',
+        steg: 'الشركة التونسية للكهرباء والغاز',
+        restaurantSidi: 'مطعم سيدي',
+      },
+      amounts: {
+        carrefour: '46,200- د.ت',
+        interestFee: '4,000- د.ت',
+        steg: '78,500- د.ت',
+        restaurantSidi: '22,000- د.ت',
+      },
+    },
   },
   auth: {
     login: 'مرحباً بعودتك',
@@ -793,6 +888,8 @@ export const ar: typeof en = {
     quickActions: 'إجراءات سريعة',
     addTx: 'إضافة معاملة',
     scanReceipt: 'مسح إيصال',
+    zakatTipFallback:
+      'ستستحق الزكاة عليك خلال نحو ٣٠ يوماً — ابدأ بادخار ٢٫٥٪ من ثروتك الزكوية.',
   },
   transactions: {
     title: 'المعاملات',
@@ -839,9 +936,14 @@ export const ar: typeof en = {
     limit: 'الحد الشهري',
     spent: 'المُنفق',
     rollover: 'تحويل غير المستخدم للادخار',
+    rolloverDesc: 'حوّل ما تبقى من الميزانية إلى أهداف الادخار في نهاية الشهر.',
+    rollsOver: 'يُرحّل',
     used: 'مُستخدم',
     suggested: 'استخدم الميزانيات المقترحة',
     overspent: 'تجاوزت الحد',
+    alert80: 'استُخدم ٨٠٪',
+    crossed80Title: 'تم بلوغ عتبة ٨٠٪',
+    crossed80Desc: 'الحد الجديد يضع هذه الميزانية عند ٨٠٪ أو أكثر من سقفها.',
     total: 'المجموع',
     empty: 'لا توجد ميزانيات بعد. اضغط {{add}}.',
   },
@@ -883,6 +985,16 @@ export const ar: typeof en = {
     empty: 'لا توجد أهداف بعد. اضغط {{add}}.',
     notFound: 'الهدف غير موجود.',
     percentComplete: '{{pct}}٪ مكتمل',
+    reached: 'تم التحقيق',
+    overflowToast: 'هذا سيتجاوز هدفك. عدّل الهدف أو قلّل المساهمة.',
+    contributions: 'المساهمات',
+    contributionsEmpty: 'لا توجد مساهمات بعد.',
+    deleteContributionConfirm: 'حذف هذه المساهمة؟',
+    contributionSource: {
+      manual: 'يدوي',
+      round_up: 'تقريب',
+      rollover: 'ترحيل',
+    },
     notice:
       'يوصي تطبيق حافظة حلال بمنتجات الادخار المتوافقة من بنك الزيتونة أو بنك البركة، ولا يوصي أبداً بالحسابات الربوية.',
     templates: {
@@ -898,8 +1010,10 @@ export const ar: typeof en = {
     title: 'الإعدادات',
     language: 'اللغة',
     arabicNumerals: 'استخدام الأرقام العربية (٠-٩)',
-    roundUp: 'ادخار التقريب',
+    roundUp: 'الهدف المرتبط',
+    roundUpEnabled: 'ادخار التقريب',
     roundUpDesc: 'يقرّب كل عملية إنفاق إلى أعلى دينار ويضع الفارق في هدف.',
+    roundUpLinkedGoalDesc: 'إلى أي هدف ستُضاف مساهمات التقريب.',
     defaultGoal: 'الهدف الافتراضي',
     reclassifyAll: 'إعادة تصنيف كل المعاملات',
     reclassifyAllDesc: 'تشغيل المصنّف مجدداً على كل المعاملات مع حفظ تعديلاتك.',

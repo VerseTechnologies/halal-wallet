@@ -42,6 +42,24 @@ export async function overrideClassification(
   });
 }
 
+/** Re-classify every (non-overridden) transaction. Returns count of rows updated. */
+export async function reclassifyAll(): Promise<{ scanned: number; groups: number; updated: number }> {
+  return apiFetch<{ scanned: number; groups: number; updated: number }>(
+    '/transactions/reclassify-all',
+    { method: 'POST' },
+  );
+}
+
+export async function applyReceiptAsTransaction(
+  receiptId: string,
+  body: { accountId?: string | null } = {},
+): Promise<Transaction> {
+  return apiFetch<Transaction>(`/receipts/${receiptId}/apply-as-transaction`, {
+    method: 'POST',
+    body,
+  });
+}
+
 export async function uploadReceipt(args: {
   uri: string;
   mimeType?: string;

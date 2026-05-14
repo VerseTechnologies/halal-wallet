@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView, Linking } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,6 +14,8 @@ import { Card } from '@/components/ui/Card';
 import { ForwardChevron } from '@/components/ui/BackChevron';
 import { useAuth } from '@/lib/auth/context';
 
+const HELP_URL = 'https://halalwallet.tn/help';
+
 export default function MoreScreen() {
   const { t } = useTranslation();
   const { signOut, user } = useAuth();
@@ -22,6 +24,12 @@ export default function MoreScreen() {
   async function doLogout() {
     await signOut();
     router.replace('/(auth)/login');
+  }
+
+  function openHelp() {
+    Linking.openURL(HELP_URL).catch(() => {
+      /* no-op — the dialer/browser may be unavailable on some emulators */
+    });
   }
 
   return (
@@ -49,7 +57,7 @@ export default function MoreScreen() {
             </Pressable>
           </Link>
           <View className="h-px bg-slate-100 mx-4" />
-          <Link href="/settings" asChild>
+          <Link href={{ pathname: '/settings', params: { focus: 'language' } }} asChild>
             <Pressable className="px-4 py-4 flex-row items-center">
               <Languages size={20} color="#0F766E" />
               <Text className="flex-1 ms-3 text-slate-800 font-medium">
@@ -61,11 +69,12 @@ export default function MoreScreen() {
         </Card>
 
         <Card padded={false} className="mb-3">
-          <Pressable className="px-4 py-4 flex-row items-center">
+          <Pressable onPress={openHelp} className="px-4 py-4 flex-row items-center">
             <HelpCircle size={20} color="#64748B" />
             <Text className="flex-1 ms-3 text-slate-800 font-medium">
-              {t('common.appName')}
+              {t('more.help')}
             </Text>
+            <ForwardChevron size={18} color="#94A3B8" />
           </Pressable>
         </Card>
 

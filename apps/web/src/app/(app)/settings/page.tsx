@@ -80,6 +80,34 @@ export default function SettingsPage() {
     }
   }
 
+  async function onSelectRoundUpGoal(goalId: string) {
+    try {
+      await updateProfile({ defaultRoundUpGoalId: goalId, roundUpEnabled: true });
+      await refresh();
+      toast.add({ title: t('common.saved'), intent: 'success' });
+    } catch (err) {
+      toast.add({
+        title: t('common.error'),
+        description: err instanceof ApiError ? err.message : undefined,
+        intent: 'error',
+      });
+    }
+  }
+
+  async function onToggleRoundUp(enabled: boolean) {
+    try {
+      await updateProfile({ roundUpEnabled: enabled });
+      await refresh();
+      toast.add({ title: t('common.saved'), intent: 'success' });
+    } catch (err) {
+      toast.add({
+        title: t('common.error'),
+        description: err instanceof ApiError ? err.message : undefined,
+        intent: 'error',
+      });
+    }
+  }
+
   async function onReclassifyAll() {
     setBusy(true);
     try {
@@ -183,19 +211,23 @@ export default function SettingsPage() {
       <Card>
         <CardContent className="space-y-4 p-6">
           <Row
-            title={t('settings.roundUp')}
+            title={t('settings.roundUpEnabled')}
             subtitle={t('settings.roundUpDesc')}
             control={
+              <Toggle
+                on={profile?.roundUpEnabled ?? false}
+                onToggle={() => void onToggleRoundUp(!(profile?.roundUpEnabled ?? false))}
+                ariaLabel={t('settings.roundUpEnabled')}
+              />
+            }
+          />
+          <Row
+            title={t('settings.roundUp')}
+            subtitle={t('settings.roundUpLinkedGoalDesc')}
+            control={
               <Select
-                value={goals.find((g) => g.isDefaultRoundUp)?.id ?? ''}
-                onValueChange={() => {
-                  /* PATCH /goals/:id { isDefaultRoundUp: true } — left as TODO until UX is finalized */
-                  toast.add({
-                    title: t('settings.roundUp'),
-                    description: t('settings.roundUpLinkedSoon'),
-                    intent: 'success',
-                  });
-                }}
+                value={profile?.defaultRoundUpGoalId ?? ''}
+                onValueChange={(goalId) => void onSelectRoundUpGoal(goalId)}
               >
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder={t('settings.defaultGoal')} />

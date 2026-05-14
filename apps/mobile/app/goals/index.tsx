@@ -94,6 +94,7 @@ export default function GoalsListScreen() {
           const tgt = asMillimesNumber(g.targetMillimes);
           const cur = asMillimesNumber(g.currentMillimes);
           const pct = tgt > 0 ? (cur / tgt) * 100 : 0;
+          const reached = tgt > 0 && cur >= tgt;
           return (
             <Link key={g.id} href={{ pathname: '/goals/[id]', params: { id: g.id } }} asChild>
               <Pressable>
@@ -106,7 +107,16 @@ export default function GoalsListScreen() {
                     endColor="#14B8A6"
                   />
                   <View className="ms-4 flex-1">
-                    <Text className="text-slate-800 font-semibold text-base">{g.name}</Text>
+                    <View className="flex-row items-center">
+                      <Text className="text-slate-800 font-semibold text-base flex-1 me-2" numberOfLines={1}>
+                        {g.name}
+                      </Text>
+                      {reached ? (
+                        <View className="rounded-full bg-halal/15 px-2 py-0.5">
+                          <Text className="text-halal text-xs font-bold">{t('goals.reached')}</Text>
+                        </View>
+                      ) : null}
+                    </View>
                     <Text className="text-slate-500 text-sm mt-1">
                       {formatDT(g.currentMillimes, { locale })} / {formatDT(g.targetMillimes, { locale })}
                     </Text>

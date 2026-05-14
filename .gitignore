@@ -58,3 +58,6 @@ coverage/
 
 # misc
 .env.timestamp
+/apps/mobile/android/
+/apps/mobile/ios/
+/apps/mobile/dist-verify/

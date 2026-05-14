@@ -114,24 +114,50 @@ export default function LandingPage() {
                 </div>
               </div>
               <CardContent className="space-y-3 p-6">
-                {[
-                  { m: 'Carrefour', a: '-46,200 DT', s: 'Halal', tone: 'halal' as const },
-                  { m: 'Interest fee', a: '-4,000 DT', s: 'Haram', tone: 'haram' as const },
-                  { m: 'STEG', a: '-78,500 DT', s: 'Halal', tone: 'halal' as const },
-                  { m: 'Restaurant Sidi', a: '-22,000 DT', s: 'Doubtful', tone: 'doubtful' as const },
-                ].map((tx) => (
-                  <div key={tx.m} className="flex items-center justify-between text-sm">
+                {(
+                  [
+                    {
+                      key: 'carrefour',
+                      merchant: t('landing.preview.merchants.carrefour'),
+                      amount: t('landing.preview.amounts.carrefour'),
+                      status: t('landing.preview.status.halal'),
+                      tone: 'halal',
+                    },
+                    {
+                      key: 'interestFee',
+                      merchant: t('landing.preview.merchants.interestFee'),
+                      amount: t('landing.preview.amounts.interestFee'),
+                      status: t('landing.preview.status.haram'),
+                      tone: 'haram',
+                    },
+                    {
+                      key: 'steg',
+                      merchant: t('landing.preview.merchants.steg'),
+                      amount: t('landing.preview.amounts.steg'),
+                      status: t('landing.preview.status.halal'),
+                      tone: 'halal',
+                    },
+                    {
+                      key: 'restaurantSidi',
+                      merchant: t('landing.preview.merchants.restaurantSidi'),
+                      amount: t('landing.preview.amounts.restaurantSidi'),
+                      status: t('landing.preview.status.doubtful'),
+                      tone: 'doubtful',
+                    },
+                  ] as const
+                ).map((tx) => (
+                  <div key={tx.key} className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-3">
                       <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500">
                         <Wallet className="h-4 w-4" />
                       </span>
                       <div>
-                        <div className="font-medium text-slate-900">{tx.m}</div>
+                        <div className="font-medium text-slate-900">{tx.merchant}</div>
                         <div className="text-xs text-slate-500">{t('landing.hero.today')}</div>
                       </div>
                     </div>
                     <div className="text-right rtl:text-left">
-                      <div className="font-medium text-slate-800">{tx.a}</div>
+                      <div className="font-medium text-slate-800">{tx.amount}</div>
                       <span
                         className={
                           tx.tone === 'halal'
@@ -141,7 +167,7 @@ export default function LandingPage() {
                               : 'rounded-full bg-[var(--color-doubtful-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-doubtful)]'
                         }
                       >
-                        {tx.s}
+                        {tx.status}
                       </span>
                     </div>
                   </div>

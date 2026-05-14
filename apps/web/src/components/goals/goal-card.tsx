@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import type { SavingsGoal } from '@zubbi/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLocale } from '@/components/providers/locale-provider';
@@ -11,7 +11,10 @@ import { formatDT } from '@/lib/money';
 export function GoalCard({ goal }: { goal: SavingsGoal }) {
   const { t } = useTranslation();
   const { locale, useArabicNumerals } = useLocale();
-  const pct = goal.targetMillimes > 0 ? Math.min(100, (goal.currentMillimes / goal.targetMillimes) * 100) : 0;
+  const current = Number(BigInt(goal.currentMillimes as unknown as bigint | number | string));
+  const target = Number(BigInt(goal.targetMillimes as unknown as bigint | number | string));
+  const pct = target > 0 ? Math.min(100, (current / target) * 100) : 0;
+  const reached = target > 0 && current >= target;
   const r = 42;
   const c = 2 * Math.PI * r;
   const dash = (pct / 100) * c;
@@ -26,7 +29,7 @@ export function GoalCard({ goal }: { goal: SavingsGoal }) {
                 cx="50"
                 cy="50"
                 r={r}
-                stroke="var(--color-primary)"
+                stroke={reached ? 'var(--color-halal)' : 'var(--color-primary)'}
                 strokeWidth="8"
                 strokeLinecap="round"
                 fill="none"
@@ -40,6 +43,12 @@ export function GoalCard({ goal }: { goal: SavingsGoal }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <h3 className="truncate text-base font-semibold text-slate-900">{goal.name}</h3>
+              {reached ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-halal-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-halal)]">
+                  <Check className="h-3 w-3" />
+                  {t('goals.reached')}
+                </span>
+              ) : null}
             </div>
             <div className="mt-0.5 text-xs text-slate-500">{t(`goals.templates.${goal.template}`)}</div>
             <div className="mt-3 text-sm text-slate-700">

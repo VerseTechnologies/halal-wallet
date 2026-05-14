@@ -65,7 +65,12 @@ function toApiError(exception: unknown): ApiErrorBody {
     const obj = response as Record<string, unknown>;
     return {
       statusCode: status,
-      code: typeof obj.error === 'string' ? obj.error : codeFromStatus(status),
+      code:
+        typeof obj.code === 'string' && obj.code.length > 0
+          ? obj.code
+          : typeof obj.error === 'string'
+            ? obj.error
+            : codeFromStatus(status),
       message: Array.isArray(obj.message)
         ? (obj.message as string[]).join('; ')
         : typeof obj.message === 'string'
