@@ -63,7 +63,7 @@ export function TransactionRow({
     transaction.type === 'income' ? 'text-[var(--color-halal-deep)]' : 'text-slate-900';
 
   return (
-    <div className="group flex items-center justify-between gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-slate-50">
+    <div className="group flex items-center justify-between gap-2 rounded-2xl px-3 py-3 transition-colors active:bg-slate-100 sm:gap-3 hover:bg-slate-50">
       <div className="flex min-w-0 items-center gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 group-hover:bg-white">
           <Icon className="h-4 w-4" />
@@ -76,7 +76,7 @@ export function TransactionRow({
           </div>
         </div>
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-3">
+      <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
         <div className={`text-sm font-semibold tabular-nums ${colour}`}>
           {sign}
           {formatDT(Math.abs(transaction.amountMillimes), locale, { useArabicNumerals })}

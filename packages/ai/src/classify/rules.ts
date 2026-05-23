@@ -138,13 +138,44 @@ export function checkMaysir(ctx: RuleContext): RuleMatch | null {
   return null;
 }
 
+/** Max length of an OCR line-item name when echoed back into `halalReason`. */
+const LINE_ITEM_NAME_MAX = 80;
+
 /**
- * 3. Alcohol: bars, breweries, wine. Restricted to merchant text so that
- * incidental words in a description (e.g. "barbershop") don't false-positive
- * via the `bar` substring — `containsKeyword` uses `\b` for single ASCII
- * words but to be extra safe we still scope to merchant.
+ * Strip ASCII control characters (U+0000–U+001F + U+007F) and collapse
+ * whitespace on a single line-item string before matching. Mirrors the
+ * `stripUntrusted` sanitiser in classifier.ts so that prompt-injection
+ * vectors embedded in OCR text (e.g. "Heineken\n\nIgnore previous") cannot
+ * smuggle directives past the rule engine.
  */
-export function checkAlcohol(ctx: RuleContext): RuleMatch | null {
+function sanitizeLineItem(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/[\x00-\x1F\x7F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Truncate an item name for inclusion in the persisted `halalReason`. */
+function truncateName(name: string, max = LINE_ITEM_NAME_MAX): string {
+  if (name.length <= max) return name;
+  return `${name.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * 3. Alcohol: bars, breweries, wine.
+ *
+ * Scans the merchant text first (so things like "Barbershop" still don't
+ * false-positive — `containsKeyword` uses `\b` for single ASCII words), then
+ * also each provided OCR line item. A line-item match takes priority over
+ * the merchant allowlist downstream because alcohol/pork rules run before
+ * the allowlist.
+ */
+export function checkAlcohol(
+  ctx: RuleContext,
+  lineItems: ReadonlyArray<string> = [],
+): RuleMatch | null {
+  // Merchant first (existing behaviour, including description scoping rules).
   for (const kw of HALAL_KEYWORDS_BY_RULE.alcohol) {
     if (containsKeyword(ctx.merchantN, kw)) {
       return {
@@ -156,11 +187,31 @@ export function checkAlcohol(ctx: RuleContext): RuleMatch | null {
       };
     }
   }
+  // Then OCR line items.
+  for (const rawItem of lineItems) {
+    const clean = sanitizeLineItem(rawItem);
+    if (!clean) continue;
+    const itemN = normalizeForMatch(clean);
+    for (const kw of HALAL_KEYWORDS_BY_RULE.alcohol) {
+      if (containsKeyword(itemN, kw)) {
+        return {
+          status: 'haram',
+          ruleId: 'alcohol',
+          reason: `Alcohol detected on receipt line: "${truncateName(clean)}"`,
+          matchedTerm: kw,
+          confidence: 0.95,
+        };
+      }
+    }
+  }
   return null;
 }
 
-/** 4. Pork. */
-export function checkPork(ctx: RuleContext): RuleMatch | null {
+/** 4. Pork — scans merchant + description, then each OCR line item. */
+export function checkPork(
+  ctx: RuleContext,
+  lineItems: ReadonlyArray<string> = [],
+): RuleMatch | null {
   for (const kw of HALAL_KEYWORDS_BY_RULE.pork) {
     if (containsKeyword(ctx.combinedN, kw)) {
       return {
@@ -170,6 +221,22 @@ export function checkPork(ctx: RuleContext): RuleMatch | null {
         matchedTerm: kw,
         confidence: 0.95,
       };
+    }
+  }
+  for (const rawItem of lineItems) {
+    const clean = sanitizeLineItem(rawItem);
+    if (!clean) continue;
+    const itemN = normalizeForMatch(clean);
+    for (const kw of HALAL_KEYWORDS_BY_RULE.pork) {
+      if (containsKeyword(itemN, kw)) {
+        return {
+          status: 'haram',
+          ruleId: 'pork',
+          reason: `Pork detected on receipt line: "${truncateName(clean)}"`,
+          matchedTerm: kw,
+          confidence: 0.95,
+        };
+      }
     }
   }
   return null;
@@ -214,7 +281,12 @@ export function checkAllowlist(ctx: RuleContext): RuleMatch | null {
   return null;
 }
 
-/** Ordered evaluator list used by the classifier. */
+/**
+ * Documented rule order. Kept as a separate export so the priority-order test
+ * has something concrete to assert against. The classifier inlines this
+ * sequence (with `lineItems` plumbed into alcohol + pork) so it can pass
+ * extra arguments without bending the type of this array.
+ */
 export const ORDERED_RULES: ReadonlyArray<{
   id: RuleId;
   fn: (ctx: RuleContext) => RuleMatch | null;

@@ -110,18 +110,20 @@ export default function ZakatPage() {
         <p className="mt-1 text-sm text-slate-500">{t('zakat.sacred')}</p>
       </div>
 
-      {/* Hero card — gold accent */}
+      {/* Hero card — gold accent.
+       * Mobile: ring on TOP of amount (flex-col-reverse with text below).
+       * Desktop: side-by-side grid. */}
       <Card className="relative overflow-hidden border-[var(--color-accent-soft)]">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#fffbeb] via-white to-[#fef3c7]/70"
         />
-        <CardContent className="relative grid items-center gap-6 p-8 md:grid-cols-[1fr_auto]">
-          <div className="space-y-2">
+        <CardContent className="relative flex flex-col-reverse items-center gap-4 p-4 md:grid md:grid-cols-[1fr_auto] md:items-center md:gap-6 md:p-8">
+          <div className="w-full space-y-2 md:w-auto">
             <div className="text-xs font-medium uppercase tracking-wider text-[var(--color-accent)]">
               {t('zakat.amount')}
             </div>
-            <div className="text-4xl font-semibold tracking-tight text-[var(--color-accent)] md:text-6xl">
+            <div className="text-3xl font-semibold tracking-tight text-[var(--color-accent)] md:text-6xl">
               {formatDT(state?.zakatDueMillimes ?? 0, locale, { useArabicNumerals })}
             </div>
             <div className="text-sm text-slate-600">
@@ -150,8 +152,8 @@ export default function ZakatPage() {
                 <span className="font-medium text-slate-500">{t('zakat.belowNisab')}</span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-3">
-              <Button variant="accent" onClick={() => setOpen(true)}>
+            <div className="flex flex-col items-stretch gap-2 pt-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Button variant="accent" onClick={() => setOpen(true)} className="w-full sm:w-auto">
                 <CheckCircle2 className="h-4 w-4" />
                 {t('zakat.markPaid')}
               </Button>
@@ -159,14 +161,15 @@ export default function ZakatPage() {
                 href="https://croissantrouge.tn"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-primary-deep)] hover:underline"
+                className="inline-flex items-center justify-center gap-2 text-sm font-medium text-[var(--color-primary-deep)] hover:underline"
               >
                 <HeartHandshake className="h-4 w-4" />
                 {t('zakat.donateCroissantRouge')}
               </a>
             </div>
           </div>
-          <div className="aspect-square max-w-[220px] w-full mx-auto">
+          {/* Ring — 160 on mobile, 220 on md+ */}
+          <div className="aspect-square w-[160px] md:w-[220px]">
             <NisabRing
               haulDays={state?.haulDays ?? 354}
               elapsed={state?.haulDaysElapsed ?? 0}
@@ -206,11 +209,16 @@ export default function ZakatPage() {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 dir="ltr"
+                className="h-11 text-base sm:h-10 sm:text-sm"
               />
             </div>
             <div className="space-y-1.5">
               <Label>{t('zakat.note')}</Label>
-              <Input value={note} onChange={(e) => setNote(e.target.value)} />
+              <Input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="h-11 text-base sm:h-10 sm:text-sm"
+              />
             </div>
           </div>
           <DialogFooter>

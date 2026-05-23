@@ -40,8 +40,18 @@ async function bootstrap(): Promise<void> {
   const config = app.get(ConfigService<Env, true>);
 
   app.use(helmet({ contentSecurityPolicy: false }));
+  const webBase = config.get('WEB_BASE_URL', { infer: true });
   app.enableCors({
-    origin: [config.get('WEB_BASE_URL', { infer: true })],
+    // Allow the configured WEB_BASE_URL plus any localhost / 127.0.0.1 / LAN-IP
+    // origin in dev so we don't have to bump WEB_BASE_URL every time the dev
+    // port shifts. Production should pin this to the canonical host.
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true); // curl, mobile
+      if (origin === webBase) return cb(null, true);
+      if (/^https?:\/\/(localhost|127\.0\.0\.1|172\.20\.10\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin))
+        return cb(null, true);
+      return cb(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   });
   app.useGlobalPipes(

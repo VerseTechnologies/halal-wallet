@@ -59,7 +59,7 @@ export function AssetEditor({
 
   return (
     <Card>
-      <CardContent className="p-6">
+      <CardContent className="p-4 md:p-6">
         <div className="text-base font-semibold text-slate-900">{t('zakat.assets')}</div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {ROWS.map((row) => {
@@ -72,7 +72,7 @@ export function AssetEditor({
                 : millimesToDt(a?.valueMillimes ?? 0);
             return (
               <div key={row.type} className="space-y-1.5">
-                <Label htmlFor={row.type}>
+                <Label htmlFor={row.type} className="block">
                   {t(row.key)} <span className="text-slate-400">({row.unit})</span>
                 </Label>
                 <Input
@@ -82,6 +82,7 @@ export function AssetEditor({
                   defaultValue={value}
                   onBlur={(e) => void update(row.type, e.target.value, row.unit ?? 'DT')}
                   dir="ltr"
+                  className="h-11 w-full text-base sm:h-10 sm:text-sm"
                 />
               </div>
             );

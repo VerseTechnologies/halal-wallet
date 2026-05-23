@@ -142,7 +142,7 @@ export default function NewTransactionPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="w-full max-w-2xl space-y-6 md:mx-auto">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
           {t('transactions.addOne')}
@@ -158,7 +158,10 @@ export default function NewTransactionPage() {
             <PenLine className="h-4 w-4" />
             {t('transactions.addManual')}
           </TabsTrigger>
-          <TabsTrigger value="ocr" className="flex-1">
+          <TabsTrigger
+            value="ocr"
+            className="flex-1 data-[state=inactive]:font-semibold data-[state=inactive]:text-[var(--color-primary)]"
+          >
             <Receipt className="h-4 w-4" />
             {t('transactions.addOcr')}
           </TabsTrigger>
@@ -166,7 +169,7 @@ export default function NewTransactionPage() {
 
         <TabsContent value="manual">
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 md:p-6">
               <form className="space-y-4" onSubmit={save}>
                 {accounts.length > 0 ? (
                   <div className="space-y-1.5">
@@ -175,7 +178,7 @@ export default function NewTransactionPage() {
                       value={accountId ?? ''}
                       onValueChange={(v) => setAccountId(v || null)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 w-full text-base sm:h-10 sm:text-sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -198,6 +201,7 @@ export default function NewTransactionPage() {
                       value={merchant}
                       onChange={(e) => setMerchant(e.target.value)}
                       required
+                      className="h-11 w-full text-base sm:h-10 sm:text-sm"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -210,6 +214,7 @@ export default function NewTransactionPage() {
                       onChange={(e) => setAmount(e.target.value)}
                       required
                       dir="ltr"
+                      className="h-11 w-full text-base sm:h-10 sm:text-sm"
                     />
                   </div>
                 </div>
@@ -223,12 +228,13 @@ export default function NewTransactionPage() {
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
                       dir="ltr"
+                      className="h-11 w-full text-base sm:h-10 sm:text-sm"
                     />
                   </div>
                   <div className="space-y-1.5">
                     <Label>{t('transactions.type')}</Label>
                     <Select value={type} onValueChange={(v) => setType(v as TransactionType)}>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 w-full text-base sm:h-10 sm:text-sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -242,7 +248,7 @@ export default function NewTransactionPage() {
                 <div className="space-y-1.5">
                   <Label>{t('transactions.category')}</Label>
                   <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 w-full text-base sm:h-10 sm:text-sm">
                       <SelectValue placeholder={t('transactions.selectCategory')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -262,10 +268,11 @@ export default function NewTransactionPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder=""
+                    className="h-11 w-full text-base sm:h-10 sm:text-sm"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
                   <Button
                     type="button"
                     variant="ghost"
@@ -273,7 +280,7 @@ export default function NewTransactionPage() {
                   >
                     {t('common.cancel')}
                   </Button>
-                  <Button type="submit" disabled={saving}>
+                  <Button type="submit" disabled={saving} className="w-full sm:w-auto">
                     {saving ? t('common.loading') : t('transactions.save')}
                   </Button>
                 </div>

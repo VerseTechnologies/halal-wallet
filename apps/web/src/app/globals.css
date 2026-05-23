@@ -59,6 +59,23 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Honour the iOS home-indicator safe area on PWA / standalone Safari. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* When the layout shows the mobile bottom nav, content must scroll above
+ * the nav AND clear the iOS home indicator. The bottom-nav itself is
+ * ~3.5rem (h-14) tall, plus the safe-area inset. We add a small buffer. */
+.has-bottom-nav {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4rem);
+}
+
+@media (min-width: 768px) {
+  /* Sidebar is visible on tablet+; bottom nav is hidden, so don't reserve
+   * the extra space. */
+  .has-bottom-nav {
+    padding-bottom: 0;
+  }
 }
 
 html[lang='ar'],

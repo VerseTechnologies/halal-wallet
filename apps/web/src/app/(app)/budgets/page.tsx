@@ -169,8 +169,9 @@ export default function BudgetsPage() {
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
+          {/* Desktop inline trigger; mobile uses the FAB at the bottom. */}
           <DialogTrigger asChild>
-            <Button>
+            <Button className="hidden md:inline-flex">
               <Plus className="h-4 w-4" />
               {t('budgets.addBudget')}
             </Button>
@@ -184,7 +185,7 @@ export default function BudgetsPage() {
               <div className="space-y-1.5">
                 <Label>{t('transactions.category')}</Label>
                 <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base sm:h-10 sm:text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -205,6 +206,7 @@ export default function BudgetsPage() {
                   onChange={(e) => setAmount(e.target.value)}
                   required
                   dir="ltr"
+                  className="h-11 text-base sm:h-10 sm:text-sm"
                 />
               </div>
               <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
@@ -265,7 +267,7 @@ export default function BudgetsPage() {
         </CardContent>
       </Card>
 
-      {/* List */}
+      {/* List — single column on mobile (matches native), 2-col tablet, 3-col desktop */}
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Skeleton className="h-28" />
@@ -278,12 +280,23 @@ export default function BudgetsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((b) => (
             <BudgetCard key={`${b.category}-${b.month}`} budget={b} />
           ))}
         </div>
       )}
+
+      {/* Mobile FAB — opens the same Add-Budget dialog. */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t('budgets.addBudget')}
+        className="fixed end-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-[var(--color-primary)] text-white shadow-[0_8px_20px_rgba(15,118,110,0.35)] transition-transform active:scale-95 md:hidden"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+      >
+        <Plus className="h-6 w-6" />
+      </button>
     </div>
   );
 }

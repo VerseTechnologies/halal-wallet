@@ -85,12 +85,12 @@ export default function DashboardPage() {
       {/* greeting */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-3xl">
             {t('dashboard.greeting', { name: firstName || '👋' })}
           </h1>
           <p className="mt-1 text-sm text-slate-500">{t('dashboard.healthHelp')}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
           <Link href="/transactions/new">
             <Button>
               <Plus className="h-4 w-4" />
@@ -106,11 +106,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Score */}
+      {/* Score — ring centers and shrinks on mobile (~140-160px). */}
       <Card className="overflow-hidden">
-        <CardContent className="grid items-center gap-8 p-6 md:grid-cols-[260px_1fr] md:p-8">
+        <CardContent className="grid items-center gap-6 p-4 md:grid-cols-[260px_1fr] md:gap-8 md:p-8">
           <div className="flex justify-center md:justify-start">
-            <HealthRing value={score?.total ?? 0} label={t('dashboard.healthScore')} />
+            <div className="aspect-square w-[150px] md:w-[200px]">
+              <HealthRing value={score?.total ?? 0} label={t('dashboard.healthScore')} />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(score?.components ?? defaultComponents()).map((c, i) => (

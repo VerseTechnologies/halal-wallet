@@ -120,8 +120,9 @@ export default function GoalsPage() {
           </p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
+          {/* Desktop trigger only — phones use the bottom FAB. */}
           <DialogTrigger asChild>
-            <Button>
+            <Button className="hidden md:inline-flex">
               <Plus className="h-4 w-4" />
               {t('goals.addGoal')}
             </Button>
@@ -134,12 +135,17 @@ export default function GoalsPage() {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label>{t('goals.name')}</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} required />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="h-11 text-base sm:h-10 sm:text-sm"
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t('goals.template')}</Label>
                 <Select value={template} onValueChange={(v) => setTemplate(v as SavingsGoalTemplate)}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base sm:h-10 sm:text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -161,6 +167,7 @@ export default function GoalsPage() {
                     onChange={(e) => setTarget(e.target.value)}
                     required
                     dir="ltr"
+                    className="h-11 text-base sm:h-10 sm:text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -171,6 +178,7 @@ export default function GoalsPage() {
                     value={monthly}
                     onChange={(e) => setMonthly(e.target.value)}
                     dir="ltr"
+                    className="h-11 text-base sm:h-10 sm:text-sm"
                   />
                 </div>
               </div>
@@ -192,7 +200,7 @@ export default function GoalsPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
@@ -204,12 +212,23 @@ export default function GoalsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((g) => (
             <GoalCard key={g.id} goal={g} />
           ))}
         </div>
       )}
+
+      {/* Mobile FAB — opens the same add-goal dialog. */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t('goals.addGoal')}
+        className="fixed end-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-[var(--color-primary)] text-white shadow-[0_8px_20px_rgba(15,118,110,0.35)] transition-transform active:scale-95 md:hidden"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+      >
+        <Plus className="h-6 w-6" />
+      </button>
     </div>
   );
 }

@@ -130,6 +130,10 @@ export class ReceiptsService {
     if (!ocr.merchant || !ocr.totalMillimes) {
       throw new BadRequestException('Receipt OCR data is incomplete');
     }
+    // We pass the `receiptId` down to `txs.create`; that service reads the
+    // receipt's OCR line items from the DB and feeds them to the halal
+    // classifier so e.g. a Heineken on a Carrefour receipt resolves to haram
+    // instead of being short-circuited by the merchant allowlist.
     return this.txs.create(userId, {
       accountId: overrides.accountId ?? null,
       date: ocr.date ?? new Date().toISOString(),

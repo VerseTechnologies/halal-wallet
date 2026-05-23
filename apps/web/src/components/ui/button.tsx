@@ -24,11 +24,12 @@ const buttonVariants = cva(
         link: 'text-[var(--color-primary)] underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 px-3',
+        // Default — taller on touch (44px) to meet WCAG tap-target.
+        default: 'h-11 px-4 py-2 sm:h-10',
+        sm: 'h-10 px-3 sm:h-9',
         lg: 'h-12 px-6 text-base',
         xl: 'h-14 px-8 text-base',
-        icon: 'h-10 w-10',
+        icon: 'h-11 w-11 sm:h-10 sm:w-10',
       },
     },
     defaultVariants: {

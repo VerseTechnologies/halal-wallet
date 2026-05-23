@@ -26,7 +26,15 @@ import {
 import type { OvhAiClient, AiLogger } from '../ovh/client.js';
 import type { JsonSchemaSpec } from '../ovh/types.js';
 import { OvhAiError } from '../ovh/errors.js';
-import { buildRuleContext, ORDERED_RULES } from './rules.js';
+import {
+  buildRuleContext,
+  checkAlcohol,
+  checkAllowlist,
+  checkInsurance,
+  checkMaysir,
+  checkPork,
+  checkRiba,
+} from './rules.js';
 
 export interface HalalClassifierOptions {
   ovh: OvhAiClient;
@@ -83,17 +91,33 @@ export class HalalClassifier {
     const parsed = ClassifyInput.parse(input);
 
     const ctx = buildRuleContext(parsed.merchant, parsed.description);
+    const lineItems = parsed.lineItems ?? [];
 
-    for (const rule of ORDERED_RULES) {
-      const m = rule.fn(ctx);
-      if (m) {
-        return ClassifyResult.parse({
-          status: m.status,
-          reason: m.reason,
-          ruleId: m.ruleId,
-          confidence: m.confidence,
-        });
-      }
+    // Priority order (CLAUDE.md):
+    //   1. riba       — interest on merchant/description.
+    //   2. maysir     — gambling on merchant/description.
+    //   3. alcohol    — merchant OR any OCR line item.
+    //   4. pork       — merchant + description OR any OCR line item.
+    //   5. insurance  — doubtful (gharar) on merchant/description.
+    //   6. allowlist  — halal (merchant only). Runs AFTER alcohol/pork so a
+    //                   Carrefour receipt containing Heineken still resolves
+    //                   to haram instead of being short-circuited as halal.
+    //   7. LLM fallback (out of this loop).
+    const ruleMatch =
+      checkRiba(ctx) ??
+      checkMaysir(ctx) ??
+      checkAlcohol(ctx, lineItems) ??
+      checkPork(ctx, lineItems) ??
+      checkInsurance(ctx) ??
+      checkAllowlist(ctx);
+
+    if (ruleMatch) {
+      return ClassifyResult.parse({
+        status: ruleMatch.status,
+        reason: ruleMatch.reason,
+        ruleId: ruleMatch.ruleId,
+        confidence: ruleMatch.confidence,
+      });
     }
 
     if (!this.llmFallback) {

@@ -185,7 +185,7 @@ export default function SettingsPage() {
             value={profile?.classificationStrictness ?? 'balanced'}
             onValueChange={(v) => void onChangeStrictness(v as ClassificationStrictness)}
           >
-            <SelectTrigger className="max-w-sm">
+            <SelectTrigger className="h-11 max-w-sm text-base sm:h-10 sm:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -229,7 +229,7 @@ export default function SettingsPage() {
                 value={profile?.defaultRoundUpGoalId ?? ''}
                 onValueChange={(goalId) => void onSelectRoundUpGoal(goalId)}
               >
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="h-11 w-full text-base sm:h-10 sm:w-48 sm:text-sm">
                   <SelectValue placeholder={t('settings.defaultGoal')} />
                 </SelectTrigger>
                 <SelectContent>

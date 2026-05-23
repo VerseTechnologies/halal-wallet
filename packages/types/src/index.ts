@@ -286,6 +286,13 @@ export const ClassifyInput = z.object({
   amountMillimes: Millimes.optional(),
   locale: Locale.default('en'),
   strictness: ClassificationStrictness.default('balanced'),
+  /**
+   * Optional receipt line items (e.g. from OCR). When provided, the alcohol
+   * and pork rules also scan each item name and take priority over the
+   * merchant allowlist — so a Carrefour receipt containing "Heineken" is
+   * classified haram instead of halal.
+   */
+  lineItems: z.array(z.string()).optional(),
 });
 export type ClassifyInput = z.infer<typeof ClassifyInput>;
 
@@ -466,8 +473,56 @@ export const ZAKAT_RATE = 0.025;
 export const HALAL_KEYWORDS_BY_RULE = {
   riba: ['interest', 'intérêt', 'intérêts', 'agios', 'frais de découvert', 'overdraft fee', 'فائدة'],
   maysir: ['lottery', 'loterie', 'casino', 'paris sportifs', 'betting', 'gambling', '1xbet', 'مراهنة'],
-  alcohol: ['bar', 'pub', 'brewery', 'wine', 'spirits', 'liquor', 'cave à vin', 'خمر'],
-  pork: ['charcuterie', 'jambon', 'porc', 'pork', 'bacon', 'خنزير'],
+  alcohol: [
+    // venues & generic terms (merchant-side)
+    'bar',
+    'pub',
+    'brewery',
+    'wine',
+    'spirits',
+    'liquor',
+    'cave à vin',
+    // generic beverage names commonly found on receipts
+    'beer',
+    'bière',
+    'biere',
+    'vin',
+    'champagne',
+    'whisky',
+    'vodka',
+    'rhum',
+    'rum',
+    'tequila',
+    'gin',
+    'cognac',
+    // common Tunisian/European beer brands likely on receipts
+    'heineken',
+    'celtia',
+    'stella',
+    'budweiser',
+    'corona',
+    'kronenbourg',
+    'desperados',
+    // Arabic
+    'خمر',
+    'بيرة',
+  ],
+  pork: [
+    'charcuterie',
+    'jambon',
+    'porc',
+    'pork',
+    'bacon',
+    'lardon',
+    'lardons',
+    'saucisson',
+    'salami',
+    'chorizo',
+    'prosciutto',
+    'mortadelle',
+    'mortadella',
+    'خنزير',
+  ],
   insurance: ['assurance'],
 } as const;
 

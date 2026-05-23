@@ -84,7 +84,8 @@ export default function TransactionsPage() {
             {t('transactions.entriesCount', { count: items.length })}
           </p>
         </div>
-        <Link href="/transactions/new">
+        {/* Desktop inline action — hidden on mobile where a FAB takes over */}
+        <Link href="/transactions/new" className="hidden md:block">
           <Button>
             <Plus className="h-4 w-4" />
             {t('transactions.addOne')}
@@ -120,6 +121,17 @@ export default function TransactionsPage() {
           </Button>
         </div>
       ) : null}
+
+      {/* Mobile floating action button (mirrors the native app). Sits
+       * above the bottom nav, respects safe-area inset. */}
+      <Link
+        href="/transactions/new"
+        aria-label={t('transactions.addOne')}
+        className="fixed end-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-[var(--color-primary)] text-white shadow-[0_8px_20px_rgba(15,118,110,0.35)] transition-transform active:scale-95 md:hidden"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+      >
+        <Plus className="h-6 w-6" />
+      </Link>
     </div>
   );
 }

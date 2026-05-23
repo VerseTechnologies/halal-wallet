@@ -121,6 +121,12 @@ export class TransactionsService {
       },
     });
 
+    // If this transaction was created from a receipt, surface the OCR line
+    // items to the classifier so a Heineken on a Carrefour receipt still
+    // resolves to haram instead of being short-circuited by the merchant
+    // allowlist.
+    const lineItems = await this.loadReceiptLineItems(userId, dto.receiptId);
+
     const classification = await this.classifier.classify({
       merchant: dto.merchant,
       description: dto.description ?? '',
@@ -133,6 +139,7 @@ export class TransactionsService {
           | 'balanced'
           | 'track_only'
           | undefined) ?? 'balanced',
+      ...(lineItems.length > 0 ? { lineItems } : {}),
     });
 
     const amount = BigInt(Math.abs(dto.amountMillimes));
@@ -404,6 +411,38 @@ export class TransactionsService {
       where: { id: accountId },
       data: { currentBalanceMillimes: balance },
     });
+  }
+
+  /**
+   * Pull the OCR line-item names off a receipt, if any. Defensive about the
+   * shape of `ocrJson` since it's an untyped Json column. Empty array on any
+   * miss (no receipt, no OCR data, wrong shape, foreign user). The classifier
+   * uses these to fire alcohol/pork rules against individual items.
+   */
+  private async loadReceiptLineItems(
+    userId: string,
+    receiptId: string | null | undefined,
+  ): Promise<string[]> {
+    if (!receiptId) return [];
+    const receipt = await this.prisma.receipt.findUnique({
+      where: { id: receiptId },
+      select: { userId: true, ocrJson: true },
+    });
+    if (!receipt || receipt.userId !== userId) return [];
+    const ocr = receipt.ocrJson as unknown;
+    if (!ocr || typeof ocr !== 'object') return [];
+    const items = (ocr as { lineItems?: unknown }).lineItems;
+    if (!Array.isArray(items)) return [];
+    const names: string[] = [];
+    for (const item of items) {
+      if (item && typeof item === 'object') {
+        const name = (item as { name?: unknown }).name;
+        if (typeof name === 'string' && name.trim().length > 0) {
+          names.push(name);
+        }
+      }
+    }
+    return names;
   }
 
   /**

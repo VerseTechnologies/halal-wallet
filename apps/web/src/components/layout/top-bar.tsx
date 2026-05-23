@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   '/zakat': 'nav.zakat',
   '/goals': 'nav.goals',
   '/settings': 'nav.settings',
+  '/more': 'nav.more',
 };
 
 export function TopBar() {

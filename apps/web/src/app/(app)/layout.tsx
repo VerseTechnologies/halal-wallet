@@ -29,7 +29,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="relative flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" className="flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10 md:pt-6">
+        <main
+          id="main"
+          className="has-bottom-nav flex-1 px-4 pt-4 md:px-8 md:pb-10 md:pt-6"
+        >
           {loading && !user ? (
             <div className="mx-auto max-w-5xl space-y-4">
               <Skeleton className="h-32 w-full" />

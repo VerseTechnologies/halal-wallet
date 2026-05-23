@@ -69,7 +69,7 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (v: F
           className="ps-9"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {(['halal', 'doubtful', 'haram'] as HalalStatus[]).map((s) => {
           const active = value.statuses.includes(s);
           return (
@@ -78,14 +78,14 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (v: F
               type="button"
               onClick={() => toggleStatus(s)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                 active
                   ? s === 'halal'
                     ? 'border-[var(--color-halal-soft)] bg-[var(--color-halal-soft)] text-[var(--color-halal-deep)]'
                     : s === 'haram'
                       ? 'border-[var(--color-haram-soft)] bg-[var(--color-haram-soft)] text-[var(--color-haram-deep)]'
                       : 'border-[var(--color-doubtful-soft)] bg-[var(--color-doubtful-soft)] text-[var(--color-doubtful-deep)]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+                  : 'border-slate-200 bg-white text-slate-600 active:bg-slate-50 hover:border-slate-300',
               )}
             >
               {t(`transactions.${s}`)}
@@ -97,6 +97,7 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (v: F
             type="button"
             variant="ghost"
             size="sm"
+            className="shrink-0"
             onClick={() => onChange({ search: '', categories: [], statuses: [] })}
           >
             <X className="h-3.5 w-3.5" />
