@@ -1,6 +1,6 @@
 <div align="center">
 
-# Halal Wallet (zubbi)
+# Halal Wallet
 
 **A Sharia-compliant personal finance app for Tunisian young workers.**
 
